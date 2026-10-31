@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cloudsentry"
+version = "1.0.0"
+description = "CloudSentry: Offline Cloud Security Posture & Detection Analysis Platform"
+readme = "README.md"
+authors = [{ name = "CloudSentry Security Engineering" }]
+requires-python = ">=3.10"
+dependencies = [
+    "python-hcl2>=8.1.4",
+    "pydantic>=2.0.0",
+    "python-dateutil>=2.8.0",
+    "streamlit>=1.30.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-cov>=4.0.0",
+    "playwright>=1.40.0",
+]
+
+[project.scripts]
+cloudsentry = "cloudsentry.cli:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-v --strict-markers"

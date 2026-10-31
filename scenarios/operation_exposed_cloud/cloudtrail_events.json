@@ -1,0 +1,216 @@
+{
+  "Records": [
+    {
+      "eventVersion": "1.08",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDAJEXAMPLE123456789",
+        "arn": "arn:aws:iam::123456789012:user/admin-auditor",
+        "accountId": "123456789012",
+        "userName": "admin-auditor"
+      },
+      "eventTime": "2026-10-31T14:00:15Z",
+      "eventSource": "s3.amazonaws.com",
+      "eventName": "ListBuckets",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "198.51.100.25",
+      "userAgent": "aws-cli/2.15.0 Python/3.11.4 Linux/5.15.0",
+      "requestParameters": {},
+      "responseElements": null,
+      "eventID": "c5a01bc1-1001-44bb-9001-abcdef000001",
+      "readOnly": true,
+      "eventType": "AwsApiCall",
+      "managementEvent": true,
+      "recipientAccountId": "123456789012"
+    },
+    {
+      "eventVersion": "1.08",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDAJEXAMPLE123456789",
+        "arn": "arn:aws:iam::123456789012:user/admin-auditor",
+        "accountId": "123456789012",
+        "userName": "admin-auditor"
+      },
+      "eventTime": "2026-10-31T14:05:22Z",
+      "eventSource": "ec2.amazonaws.com",
+      "eventName": "DescribeInstances",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "198.51.100.25",
+      "userAgent": "aws-cli/2.15.0 Python/3.11.4 Linux/5.15.0",
+      "requestParameters": {
+        "instancesSet": {}
+      },
+      "responseElements": null,
+      "eventID": "c5a01bc1-1002-44bb-9002-abcdef000002",
+      "readOnly": true,
+      "eventType": "AwsApiCall",
+      "managementEvent": true,
+      "recipientAccountId": "123456789012"
+    },
+    {
+      "eventVersion": "1.08",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDAJINTRUDER9999999",
+        "arn": "arn:aws:iam::123456789012:user/contractor-dev",
+        "accountId": "123456789012",
+        "userName": "contractor-dev"
+      },
+      "eventTime": "2026-10-31T14:15:30Z",
+      "eventSource": "s3.amazonaws.com",
+      "eventName": "PutBucketPolicy",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "203.0.113.195",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+      "requestParameters": {
+        "bucketName": "corp-financial-records-prod",
+        "bucketPolicy": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Sid": "PublicExposedReadAccess",
+              "Effect": "Allow",
+              "Principal": "*",
+              "Action": "s3:GetObject",
+              "Resource": "arn:aws:s3:::corp-financial-records-prod/*"
+            }
+          ]
+        }
+      },
+      "responseElements": null,
+      "eventID": "c5a01bc1-1003-44bb-9003-abcdef000003",
+      "readOnly": false,
+      "eventType": "AwsApiCall",
+      "managementEvent": true,
+      "recipientAccountId": "123456789012"
+    },
+    {
+      "eventVersion": "1.08",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDAJINTRUDER9999999",
+        "arn": "arn:aws:iam::123456789012:user/contractor-dev",
+        "accountId": "123456789012",
+        "userName": "contractor-dev"
+      },
+      "eventTime": "2026-10-31T14:20:45Z",
+      "eventSource": "ec2.amazonaws.com",
+      "eventName": "AuthorizeSecurityGroupIngress",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "203.0.113.195",
+      "userAgent": "aws-cli/2.15.0",
+      "requestParameters": {
+        "groupId": "sg-0a89b76c12345678a",
+        "groupName": "corp-bastion-sg",
+        "ipPermissions": {
+          "items": [
+            {
+              "ipProtocol": "tcp",
+              "fromPort": 22,
+              "toPort": 22,
+              "ipRanges": {
+                "items": [
+                  {
+                    "cidrIp": "0.0.0.0/0",
+                    "description": "Exposed SSH to worldwide access"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "responseElements": {
+        "_return": true
+      },
+      "eventID": "c5a01bc1-1004-44bb-9004-abcdef000004",
+      "readOnly": false,
+      "eventType": "AwsApiCall",
+      "managementEvent": true,
+      "recipientAccountId": "123456789012"
+    },
+    {
+      "eventVersion": "1.08",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDAJINTRUDER9999999",
+        "arn": "arn:aws:iam::123456789012:user/contractor-dev",
+        "accountId": "123456789012",
+        "userName": "contractor-dev"
+      },
+      "eventTime": "2026-10-31T14:32:10Z",
+      "eventSource": "iam.amazonaws.com",
+      "eventName": "AttachUserPolicy",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "203.0.113.195",
+      "userAgent": "aws-cli/2.15.0",
+      "requestParameters": {
+        "userName": "contractor-dev",
+        "policyArn": "arn:aws:iam::aws:policy/AdministratorAccess"
+      },
+      "responseElements": null,
+      "eventID": "c5a01bc1-1005-44bb-9005-abcdef000005",
+      "readOnly": false,
+      "eventType": "AwsApiCall",
+      "managementEvent": true,
+      "recipientAccountId": "123456789012"
+    },
+    {
+      "eventVersion": "1.08",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDAJINTRUDER9999999",
+        "arn": "arn:aws:iam::123456789012:user/contractor-dev",
+        "accountId": "123456789012",
+        "userName": "contractor-dev"
+      },
+      "eventTime": "2026-10-31T14:44:00Z",
+      "eventSource": "iam.amazonaws.com",
+      "eventName": "CreateAccessKey",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "203.0.113.195",
+      "userAgent": "aws-cli/2.15.0",
+      "requestParameters": {
+        "userName": "contractor-dev"
+      },
+      "responseElements": {
+        "accessKey": {
+          "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+          "status": "Active",
+          "userName": "contractor-dev"
+        }
+      },
+      "eventID": "c5a01bc1-1006-44bb-9006-abcdef000006",
+      "readOnly": false,
+      "eventType": "AwsApiCall",
+      "managementEvent": true,
+      "recipientAccountId": "123456789012"
+    },
+    {
+      "eventVersion": "1.08",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDAJINTRUDER9999999",
+        "arn": "arn:aws:iam::123456789012:user/contractor-dev",
+        "accountId": "123456789012",
+        "userName": "contractor-dev"
+      },
+      "eventTime": "2026-10-31T14:55:00Z",
+      "eventSource": "cloudtrail.amazonaws.com",
+      "eventName": "StopLogging",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "203.0.113.195",
+      "userAgent": "aws-cli/2.15.0",
+      "requestParameters": {
+        "name": "arn:aws:cloudtrail:us-east-1:123456789012:trail/corp-main-audit-trail"
+      },
+      "responseElements": null,
+      "eventID": "c5a01bc1-1007-44bb-9007-abcdef000007",
+      "readOnly": false,
+      "eventType": "AwsApiCall",
+      "managementEvent": true,
+      "recipientAccountId": "123456789012"
+    }
+  ]
+}

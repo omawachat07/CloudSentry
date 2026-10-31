@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Operation Exposed Cloud Audit Report - CloudSentry v1.0.0</title>
+    <style>
+        :root {
+            --bg: #0d1117;
+            --surface: #161b22;
+            --border: #30363d;
+            --text-main: #c9d1d9;
+            --text-muted: #8b949e;
+            --primary: #58a6ff;
+            --critical: #f85149;
+            --high: #ff7b72;
+            --medium: #d29922;
+            --low: #3fb950;
+            --fixed: #2ea043;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text-main);
+            margin: 0;
+            padding: 24px;
+            line-height: 1.5;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        header {
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 16px;
+            margin-bottom: 24px;
+        }
+        h1, h2, h3 { color: #ffffff; margin-top: 0; }
+        .header-meta {
+            color: var(--text-muted);
+            font-size: 0.9em;
+        }
+        .metric-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 16px;
+            margin-bottom: 32px;
+        }
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px;
+            text-align: center;
+        }
+        .card .number {
+            font-size: 2em;
+            font-weight: bold;
+            color: #fff;
+        }
+        .card .label {
+            color: var(--text-muted);
+            font-size: 0.85em;
+            text-transform: uppercase;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 32px;
+            background: var(--surface);
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+        th, td {
+            padding: 12px 16px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.9em;
+        }
+        th {
+            background: #21262d;
+            color: #f0f6fc;
+        }
+        tr:hover {
+            background: #1f242c;
+        }
+        code {
+            background: rgba(110, 118, 129, 0.2);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+            font-size: 0.85em;
+            color: #79c0ff;
+        }
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.75em;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        .badge-critical { background: rgba(248, 81, 73, 0.2); color: var(--critical); border: 1px solid var(--critical); }
+        .badge-high { background: rgba(255, 123, 114, 0.2); color: var(--high); border: 1px solid var(--high); }
+        .badge-medium { background: rgba(210, 153, 34, 0.2); color: var(--medium); border: 1px solid var(--medium); }
+        .badge-low { background: rgba(63, 185, 80, 0.2); color: var(--low); border: 1px solid var(--low); }
+        .badge-info { background: rgba(88, 166, 255, 0.2); color: var(--primary); border: 1px solid var(--primary); }
+        .badge-fixed { background: rgba(46, 160, 67, 0.25); color: #3fb950; border: 1px solid #3fb950; }
+        .badge-present { background: rgba(248, 81, 73, 0.25); color: #f85149; border: 1px solid #f85149; }
+        .badge-partial { background: rgba(210, 153, 34, 0.25); color: #d29922; border: 1px solid #d29922; }
+        .badge-unknown { background: rgba(139, 148, 158, 0.25); color: #8b949e; border: 1px solid #8b949e; }
+        .evidence-box {
+            background: #1c2128;
+            padding: 6px 10px;
+            border-left: 3px solid var(--high);
+            margin-bottom: 6px;
+            font-size: 0.85em;
+        }
+        .remediation-box {
+            background: #1c2128;
+            padding: 6px 10px;
+            border-left: 3px solid var(--low);
+            font-size: 0.85em;
+        }
+        .text-muted { color: var(--text-muted); }
+        footer {
+            border-top: 1px solid var(--border);
+            padding-top: 16px;
+            font-size: 0.8em;
+            color: var(--text-muted);
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🛡️ Operation Exposed Cloud Audit Report</h1>
+            <div class="header-meta">
+                Tool: <strong>CloudSentry v1.0.0</strong> | Generated: <strong>2026-10-31 11:28:51 UTC</strong> | Mode: <strong>Offline Security Analysis</strong>
+            </div>
+        </header>
+
+        <div class="metric-cards">
+            <div class="card">
+                <div class="number" style="color: var(--critical);">2</div>
+                <div class="label">Critical Findings</div>
+            </div>
+            <div class="card">
+                <div class="number" style="color: var(--high);">4</div>
+                <div class="label">High Severity</div>
+            </div>
+            <div class="card">
+                <div class="number" style="color: var(--medium);">2</div>
+                <div class="label">Medium Severity</div>
+            </div>
+            <div class="card">
+                <div class="number" style="color: var(--fixed);">8</div>
+                <div class="label">Verified Remediations</div>
+            </div>
+            <div class="card">
+                <div class="number">6</div>
+                <div class="label">CloudTrail Detections</div>
+            </div>
+        </div>
+
+        <h2>1. Infrastructure Security Findings (Terraform)</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 40px;">#</th>
+                    <th style="width: 100px;">Severity</th>
+                    <th style="width: 220px;">Rule</th>
+                    <th style="width: 240px;">Resource</th>
+                    <th>Evidence & Recommended Remediation</th>
+                </tr>
+            </thead>
+            <tbody>
+                
+                <tr>
+                    <td><strong>1</strong></td>
+                    <td><span class="badge badge-critical">CRITICAL</span></td>
+                    <td><code>CS-TF-NET-001</code><br><small>Security Group Ingress Exposes SSH (Port 22) to Internet</small></td>
+                    <td><code>aws_security_group.bastion_ingress_sg</code><br><small>scenario_vulnerable.tf (L34-52)</small></td>
+                    <td>
+                        <div class="evidence-box"><strong>Evidence:</strong> Inbound rule opens port 22 (SSH) to public CIDR [&#x27;0.0.0.0/0&#x27;].</div>
+                        <div class="remediation-box"><strong>Remediation:</strong> Restrict inbound SSH traffic to specific authorized corporate CIDR blocks, a VPN gateway, or replace direct SSH with AWS Systems Manager Session Manager.</div>
+                    </td>
+                </tr>
+                
+                <tr>
+                    <td><strong>2</strong></td>
+                    <td><span class="badge badge-critical">CRITICAL</span></td>
+                    <td><code>CS-TF-LOG-001</code><br><small>CloudTrail Logging Disabled</small></td>
+                    <td><code>aws_cloudtrail.core_audit_trail</code><br><small>scenario_vulnerable.tf (L84-91)</small></td>
+                    <td>
+                        <div class="evidence-box"><strong>Evidence:</strong> CloudTrail attribute &#x27;enable_logging&#x27; is explicitly set to false.</div>
+                        <div class="remediation-box"><strong>Remediation:</strong> Set `enable_logging = true` on the `aws_cloudtrail` resource.</div>
+                    </td>
+                </tr>
+                
+                <tr>
+                    <td><strong>3</strong></td>
+                    <td><span class="badge badge-high">HIGH</span></td>
+                    <td><code>CS-TF-S3-001</code><br><small>S3 Bucket Has Public ACL</small></td>
+                    <td><code>aws_s3_bucket.financial_records</code><br><small>scenario_vulnerable.tf (L18-27)</small></td>
+                    <td>
+                        <div class="evidence-box"><strong>Evidence:</strong> Direct S3 bucket acl attribute is set to &#x27;public-read&#x27;.</div>
+                        <div class="remediation-box"><strong>Remediation:</strong> Set `acl = &quot;private&quot;` or remove public ACL grants, and enable S3 Public Access Block.</div>
+                    </td>
+                </tr>
+                
+                <tr>
+                    <td><strong>4</strong></td>
+                    <td><span class="badge badge-high">HIGH</span></td>
+                    <td><code>CS-TF-S3-002</code><br><small>S3 Bucket Server-Side Encryption Missing or Disabled</small></td>
+                    <td><code>aws_s3_bucket.financial_records</code><br><small>scenario_vulnerable.tf (L18-27)</small></td>
+                    <td>
+                        <div class="evidence-box"><strong>Evidence:</strong> No inline or associated aws_s3_bucket_server_side_encryption_configuration found.</div>
+                        <div class="remediation-box"><strong>Remediation:</strong> Add an `aws_s3_bucket_server_side_encryption_configuration` resource or define `server_side_encryption_configuration` block with `apply_server_side_encryption_by_default`.</div>
+                    </td>
+                </tr>
+                
+                <tr>
+                    <td><strong>5</strong></td>
+                    <td><span class="badge badge-high">HIGH</span></td>
+                    <td><code>CS-TF-S3-004</code><br><small>S3 Public Access Block Missing or Permissive</small></td>
+                    <td><code>aws_s3_bucket.financial_records</code><br><small>scenario_vulnerable.tf (L18-27)</small></td>
+                    <td>
+                        <div class="evidence-box"><strong>Evidence:</strong> No associated aws_s3_bucket_public_access_block found for bucket.</div>
+                        <div class="remediation-box"><strong>Remediation:</strong> Create an `aws_s3_bucket_public_access_block` resource setting `block_public_acls = true`, `block_public_policy = true`, `ignore_public_acls = true`, and `restrict_public_buckets = true`.</div>
+                    </td>
+                </tr>
+                
+                <tr>
+                    <td><strong>6</strong></td>
+                    <td><span class="badge badge-high">HIGH</span></td>
+                    <td><code>CS-TF-LOG-003</code><br><small>CloudTrail Multi-Region Logging Disabled</small></td>
+                    <td><code>aws_cloudtrail.core_audit_trail</code><br><small>scenario_vulnerable.tf (L84-91)</small></td>
+                    <td>
+                        <div class="evidence-box"><strong>Evidence:</strong> CloudTrail attribute &#x27;is_multi_region_trail&#x27; is set to false.</div>
+                        <div class="remediation-box"><strong>Remediation:</strong> Set `is_multi_region_trail = true` on the `aws_cloudtrail` resource.</div>
+                    </td>
+                </tr>
+                
+                <tr>
+                    <td><strong>7</strong></td>
+                    <td><span class="badge badge-medium">MEDIUM</span></td>
+                    <td><code>CS-TF-S3-003</code><br><small>S3 Bucket Versioning Disabled or Missing</small></td>
+                    <td><code>aws_s3_bucket.financial_records</code><br><small>scenario_vulnerable.tf (L18-27)</small></td>
+                    <td>
+                        <div class="evidence-box"><strong>Evidence:</strong> S3 bucket does not have versioning enabled inline or via aws_s3_bucket_versioning.</div>
+                        <div class="remediation-box"><strong>Remediation:</strong> Enable versioning via `aws_s3_bucket_versioning` resource with `status = &quot;Enabled&quot;` or inline `versioning { enabled = true }`.</div>
+                    </td>
+                </tr>
+                
+                <tr>
+                    <td><strong>8</strong></td>
+                    <td><span class="badge badge-medium">MEDIUM</span></td>
+                    <td><code>CS-TF-LOG-002</code><br><small>CloudTrail Log Files Not Encrypted with KMS CMK</small></td>
+                    <td><code>aws_cloudtrail.core_audit_trail</code><br><small>scenario_vulnerable.tf (L84-91)</small></td>
+                    <td>
+                        <div class="evidence-box"><strong>Evidence:</strong> CloudTrail resource is missing &#x27;kms_key_id&#x27; parameter.</div>
+                        <div class="remediation-box"><strong>Remediation:</strong> Configure `kms_key_id` referencing a KMS Customer Managed Key on the `aws_cloudtrail` resource.</div>
+                    </td>
+                </tr>
+                
+            </tbody>
+        </table>
+
+        <h2>2. Suspicious Cloud Activity & Sequence Detection (CloudTrail)</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 40px;">#</th>
+                    <th style="width: 100px;">Severity</th>
+                    <th style="width: 180px;">Rule ID</th>
+                    <th>Detection Alert & Details</th>
+                    <th style="width: 180px;">Supporting Event IDs</th>
+                    <th style="width: 180px;">MITRE ATT&CK</th>
+                </tr>
+            </thead>
+            <tbody>
+                
+                <tr>
+                    <td><strong>1</strong></td>
+                    <td><span class="badge badge-critical">CRITICAL</span></td>
+                    <td><code>CS-CT-S3-001</code><br><small>S3 Storage Public Exposure Modification</small></td>
+                    <td>Public S3 Bucket Policy Applied to &#x27;corp-financial-records-prod&#x27;<br><small class="text-muted">Principal &#x27;contractor-dev&#x27; executed PutBucketPolicy on bucket &#x27;corp-financial-records-prod&#x27; granting unrestricted access to Principal &#x27;*&#x27;.</small></td>
+                    <td><code>c5a01bc1-1003-44bb-9003-abcdef000003</code></td>
+                    <td><small>T1530: Data from Cloud Storage Object</small></td>
+                </tr>
+                
+                <tr>
+                    <td><strong>2</strong></td>
+                    <td><span class="badge badge-critical">CRITICAL</span></td>
+                    <td><code>CS-CT-NET-001</code><br><small>Security Group Ingress Opened to Internet</small></td>
+                    <td>Security Group &#x27;sg-0a89b76c12345678a&#x27; Opened to 0.0.0.0/0<br><small class="text-muted">Principal &#x27;contractor-dev&#x27; authorized inbound ingress on security group &#x27;sg-0a89b76c12345678a&#x27; exposing: Port 22 (SSH) [22-22] to the public internet.</small></td>
+                    <td><code>c5a01bc1-1004-44bb-9004-abcdef000004</code></td>
+                    <td><small>T1562.007: Impair Defenses: Disable Cloud Security Tools</small></td>
+                </tr>
+                
+                <tr>
+                    <td><strong>3</strong></td>
+                    <td><span class="badge badge-critical">CRITICAL</span></td>
+                    <td><code>CS-CT-SEQ-001</code><br><small>High-Risk Sequence: IAM Policy Elevation Followed by Access Key Creation</small></td>
+                    <td>Privilege Escalation &amp; Persistence Sequence on User &#x27;contractor-dev&#x27;<br><small class="text-muted">Step 1: Principal &#x27;contractor-dev&#x27; executed AttachUserPolicy elevating permissions for &#x27;contractor-dev&#x27; at 2026-10-31 14:32:10 UTC.
+Step 2: Access key generated for &#x27;contractor-dev&#x27; 11.8 minutes later at 2026-10-31 14:44:00 UTC.
+This strongly indicates intentional lateral persistence following privilege escalation.</small></td>
+                    <td><code>c5a01bc1-1005-44bb-9005-abcdef000005</code>, <code>c5a01bc1-1006-44bb-9006-abcdef000006</code></td>
+                    <td><small>T1098 / T1078.004: Account Manipulation with Valid Cloud Credentials</small></td>
+                </tr>
+                
+                <tr>
+                    <td><strong>4</strong></td>
+                    <td><span class="badge badge-high">HIGH</span></td>
+                    <td><code>CS-CT-IAM-001</code><br><small>IAM Policy Modification Granting Broad Permissions</small></td>
+                    <td>High-Privilege Policy Attached to &#x27;contractor-dev&#x27;<br><small class="text-muted">Principal &#x27;contractor-dev&#x27; attached privileged policy &#x27;arn:aws:iam::aws:policy/AdministratorAccess&#x27; to &#x27;contractor-dev&#x27;.</small></td>
+                    <td><code>c5a01bc1-1005-44bb-9005-abcdef000005</code></td>
+                    <td><small>T1098: Account Manipulation</small></td>
+                </tr>
+                
+                <tr>
+                    <td><strong>5</strong></td>
+                    <td><span class="badge badge-high">HIGH</span></td>
+                    <td><code>CS-CT-BASE-001</code><br><small>Activity Outside Documented Baseline</small></td>
+                    <td>Baseline Deviation: StopLogging by &#x27;contractor-dev&#x27;<br><small class="text-muted">Audit event deviated from baseline configuration:
+- Action &#x27;StopLogging&#x27; is a high-risk security impairment action
+(Event occurred at 2026-10-31 14:55:00 UTC from IP 203.0.113.195)</small></td>
+                    <td><code>c5a01bc1-1007-44bb-9007-abcdef000007</code></td>
+                    <td><small>T1562 / T1078: Impair Defenses / Valid Accounts</small></td>
+                </tr>
+                
+                <tr>
+                    <td><strong>6</strong></td>
+                    <td><span class="badge badge-medium">MEDIUM</span></td>
+                    <td><code>CS-CT-IAM-002</code><br><small>IAM Access Key Created</small></td>
+                    <td>Access Key Generated for &#x27;contractor-dev&#x27;<br><small class="text-muted">Principal &#x27;contractor-dev&#x27; generated a new IAM access key for &#x27;contractor-dev&#x27;.</small></td>
+                    <td><code>c5a01bc1-1006-44bb-9006-abcdef000006</code></td>
+                    <td><small>T1098.001: Additional Cloud Credentials</small></td>
+                </tr>
+                
+            </tbody>
+        </table>
+
+        <h2>3. Remediation & Verification Summary</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 40px;">#</th>
+                    <th style="width: 200px;">Rule ID & Name</th>
+                    <th style="width: 240px;">Resource Address</th>
+                    <th style="width: 140px;">Verification Status</th>
+                    <th>Verification Evidence</th>
+                </tr>
+            </thead>
+            <tbody>
+                
+                    <tr>
+                        <td><strong>1</strong></td>
+                        <td><code>CS-TF-NET-001</code><br><small>Security Group Ingress Exposes SSH (Port 22) to Internet</small></td>
+                        <td><code>aws_security_group.bastion_ingress_sg</code></td>
+                        <td><span class="badge badge-fixed">FIXED</span></td>
+                        <td>Verified: Security Group Ingress Exposes SSH (Port 22) to Internet is completely resolved in the remediated configuration.</td>
+                    </tr>
+                    
+                    <tr>
+                        <td><strong>2</strong></td>
+                        <td><code>CS-TF-LOG-001</code><br><small>CloudTrail Logging Disabled</small></td>
+                        <td><code>aws_cloudtrail.core_audit_trail</code></td>
+                        <td><span class="badge badge-fixed">FIXED</span></td>
+                        <td>Verified: CloudTrail Logging Disabled is completely resolved in the remediated configuration.</td>
+                    </tr>
+                    
+                    <tr>
+                        <td><strong>3</strong></td>
+                        <td><code>CS-TF-S3-001</code><br><small>S3 Bucket Has Public ACL</small></td>
+                        <td><code>aws_s3_bucket.financial_records</code></td>
+                        <td><span class="badge badge-fixed">FIXED</span></td>
+                        <td>Verified: S3 Bucket Has Public ACL is completely resolved in the remediated configuration.</td>
+                    </tr>
+                    
+                    <tr>
+                        <td><strong>4</strong></td>
+                        <td><code>CS-TF-S3-002</code><br><small>S3 Bucket Server-Side Encryption Missing or Disabled</small></td>
+                        <td><code>aws_s3_bucket.financial_records</code></td>
+                        <td><span class="badge badge-fixed">FIXED</span></td>
+                        <td>Verified: S3 Bucket Server-Side Encryption Missing or Disabled is completely resolved in the remediated configuration.</td>
+                    </tr>
+                    
+                    <tr>
+                        <td><strong>5</strong></td>
+                        <td><code>CS-TF-S3-004</code><br><small>S3 Public Access Block Missing or Permissive</small></td>
+                        <td><code>aws_s3_bucket.financial_records</code></td>
+                        <td><span class="badge badge-fixed">FIXED</span></td>
+                        <td>Verified: S3 Public Access Block Missing or Permissive is completely resolved in the remediated configuration.</td>
+                    </tr>
+                    
+                    <tr>
+                        <td><strong>6</strong></td>
+                        <td><code>CS-TF-LOG-003</code><br><small>CloudTrail Multi-Region Logging Disabled</small></td>
+                        <td><code>aws_cloudtrail.core_audit_trail</code></td>
+                        <td><span class="badge badge-fixed">FIXED</span></td>
+                        <td>Verified: CloudTrail Multi-Region Logging Disabled is completely resolved in the remediated configuration.</td>
+                    </tr>
+                    
+                    <tr>
+                        <td><strong>7</strong></td>
+                        <td><code>CS-TF-S3-003</code><br><small>S3 Bucket Versioning Disabled or Missing</small></td>
+                        <td><code>aws_s3_bucket.financial_records</code></td>
+                        <td><span class="badge badge-fixed">FIXED</span></td>
+                        <td>Verified: S3 Bucket Versioning Disabled or Missing is completely resolved in the remediated configuration.</td>
+                    </tr>
+                    
+                    <tr>
+                        <td><strong>8</strong></td>
+                        <td><code>CS-TF-LOG-002</code><br><small>CloudTrail Log Files Not Encrypted with KMS CMK</small></td>
+                        <td><code>aws_cloudtrail.core_audit_trail</code></td>
+                        <td><span class="badge badge-fixed">FIXED</span></td>
+                        <td>Verified: CloudTrail Log Files Not Encrypted with KMS CMK is completely resolved in the remediated configuration.</td>
+                    </tr>
+                    
+            </tbody>
+        </table>
+
+        <footer>
+            CloudSentry Portfolio Project 4 of 9 &bull; Offline Cloud Security Posture and Detection Analysis &bull; Real AST & CloudTrail Evaluation
+        </footer>
+    </div>
+</body>
+</html>
