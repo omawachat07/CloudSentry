@@ -138,13 +138,13 @@
         <header>
             <h1>🛡️ Operation Exposed Cloud Audit Report</h1>
             <div class="header-meta">
-                Tool: <strong>CloudSentry v1.0.0</strong> | Generated: <strong>2026-10-31 11:28:51 UTC</strong> | Mode: <strong>Offline Security Analysis</strong>
+                Tool: <strong>CloudSentry v1.0.0</strong> | Generated: <strong>2026-10-31 11:59:17 UTC</strong> | Mode: <strong>Offline Security Analysis</strong>
             </div>
         </header>
 
         <div class="metric-cards">
             <div class="card">
-                <div class="number" style="color: var(--critical);">2</div>
+                <div class="number" style="color: var(--critical);">3</div>
                 <div class="label">Critical Findings</div>
             </div>
             <div class="card">
@@ -156,7 +156,7 @@
                 <div class="label">Medium Severity</div>
             </div>
             <div class="card">
-                <div class="number" style="color: var(--fixed);">8</div>
+                <div class="number" style="color: var(--fixed);">9</div>
                 <div class="label">Verified Remediations</div>
             </div>
             <div class="card">
@@ -181,7 +181,7 @@
                 <tr>
                     <td><strong>1</strong></td>
                     <td><span class="badge badge-critical">CRITICAL</span></td>
-                    <td><code>CS-TF-NET-001</code><br><small>Security Group Ingress Exposes SSH (Port 22) to Internet</small></td>
+                    <td><code>CS-TF-NET-001</code><br><small><strong>Security Group Ingress Exposes SSH (Port 22) to Internet</strong></small><br><small class="text-muted">Security group allows inbound traffic on port 22 from 0.0.0.0/0 or ::/0.</small></td>
                     <td><code>aws_security_group.bastion_ingress_sg</code><br><small>scenario_vulnerable.tf (L34-52)</small></td>
                     <td>
                         <div class="evidence-box"><strong>Evidence:</strong> Inbound rule opens port 22 (SSH) to public CIDR [&#x27;0.0.0.0/0&#x27;].</div>
@@ -192,7 +192,18 @@
                 <tr>
                     <td><strong>2</strong></td>
                     <td><span class="badge badge-critical">CRITICAL</span></td>
-                    <td><code>CS-TF-LOG-001</code><br><small>CloudTrail Logging Disabled</small></td>
+                    <td><code>CS-TF-IAM-003</code><br><small><strong>IAM Policy Grants Full Administrator Privileges</strong></small><br><small class="text-muted">IAM policy grants unrestricted &#x27;*&#x27; Action on &#x27;*&#x27; Resource with Effect &#x27;Allow&#x27;.</small></td>
+                    <td><code>aws_iam_policy.developer_full_admin</code><br><small>scenario_vulnerable.tf (L60-75)</small></td>
+                    <td>
+                        <div class="evidence-box"><strong>Evidence:</strong> Statement grants Effect: Allow with Action: &#x27;*&#x27; and Resource: &#x27;*&#x27;.</div>
+                        <div class="remediation-box"><strong>Remediation:</strong> Replace wildcard privileges with scoped actions adhering to the principle of least privilege.</div>
+                    </td>
+                </tr>
+                
+                <tr>
+                    <td><strong>3</strong></td>
+                    <td><span class="badge badge-critical">CRITICAL</span></td>
+                    <td><code>CS-TF-LOG-001</code><br><small><strong>CloudTrail Logging Disabled</strong></small><br><small class="text-muted">AWS CloudTrail resource has `enable_logging = false`, leaving the account unmonitored.</small></td>
                     <td><code>aws_cloudtrail.core_audit_trail</code><br><small>scenario_vulnerable.tf (L84-91)</small></td>
                     <td>
                         <div class="evidence-box"><strong>Evidence:</strong> CloudTrail attribute &#x27;enable_logging&#x27; is explicitly set to false.</div>
@@ -201,9 +212,9 @@
                 </tr>
                 
                 <tr>
-                    <td><strong>3</strong></td>
+                    <td><strong>4</strong></td>
                     <td><span class="badge badge-high">HIGH</span></td>
-                    <td><code>CS-TF-S3-001</code><br><small>S3 Bucket Has Public ACL</small></td>
+                    <td><code>CS-TF-S3-001</code><br><small><strong>S3 Bucket Has Public ACL</strong></small><br><small class="text-muted">S3 bucket is configured with a public-read or public-read-write ACL, exposing objects to the internet.</small></td>
                     <td><code>aws_s3_bucket.financial_records</code><br><small>scenario_vulnerable.tf (L18-27)</small></td>
                     <td>
                         <div class="evidence-box"><strong>Evidence:</strong> Direct S3 bucket acl attribute is set to &#x27;public-read&#x27;.</div>
@@ -212,9 +223,9 @@
                 </tr>
                 
                 <tr>
-                    <td><strong>4</strong></td>
+                    <td><strong>5</strong></td>
                     <td><span class="badge badge-high">HIGH</span></td>
-                    <td><code>CS-TF-S3-002</code><br><small>S3 Bucket Server-Side Encryption Missing or Disabled</small></td>
+                    <td><code>CS-TF-S3-002</code><br><small><strong>S3 Bucket Server-Side Encryption Missing or Disabled</strong></small><br><small class="text-muted">S3 bucket lacks default server-side encryption configuration (AES256 or AWS KMS).</small></td>
                     <td><code>aws_s3_bucket.financial_records</code><br><small>scenario_vulnerable.tf (L18-27)</small></td>
                     <td>
                         <div class="evidence-box"><strong>Evidence:</strong> No inline or associated aws_s3_bucket_server_side_encryption_configuration found.</div>
@@ -223,9 +234,9 @@
                 </tr>
                 
                 <tr>
-                    <td><strong>5</strong></td>
+                    <td><strong>6</strong></td>
                     <td><span class="badge badge-high">HIGH</span></td>
-                    <td><code>CS-TF-S3-004</code><br><small>S3 Public Access Block Missing or Permissive</small></td>
+                    <td><code>CS-TF-S3-004</code><br><small><strong>S3 Public Access Block Missing or Permissive</strong></small><br><small class="text-muted">S3 bucket lacks an associated `aws_s3_bucket_public_access_block` resource with all 4 protections enabled.</small></td>
                     <td><code>aws_s3_bucket.financial_records</code><br><small>scenario_vulnerable.tf (L18-27)</small></td>
                     <td>
                         <div class="evidence-box"><strong>Evidence:</strong> No associated aws_s3_bucket_public_access_block found for bucket.</div>
@@ -234,9 +245,9 @@
                 </tr>
                 
                 <tr>
-                    <td><strong>6</strong></td>
+                    <td><strong>7</strong></td>
                     <td><span class="badge badge-high">HIGH</span></td>
-                    <td><code>CS-TF-LOG-003</code><br><small>CloudTrail Multi-Region Logging Disabled</small></td>
+                    <td><code>CS-TF-LOG-003</code><br><small><strong>CloudTrail Multi-Region Logging Disabled</strong></small><br><small class="text-muted">CloudTrail is restricted to a single region, allowing unmonitored activity in other regions.</small></td>
                     <td><code>aws_cloudtrail.core_audit_trail</code><br><small>scenario_vulnerable.tf (L84-91)</small></td>
                     <td>
                         <div class="evidence-box"><strong>Evidence:</strong> CloudTrail attribute &#x27;is_multi_region_trail&#x27; is set to false.</div>
@@ -245,9 +256,9 @@
                 </tr>
                 
                 <tr>
-                    <td><strong>7</strong></td>
+                    <td><strong>8</strong></td>
                     <td><span class="badge badge-medium">MEDIUM</span></td>
-                    <td><code>CS-TF-S3-003</code><br><small>S3 Bucket Versioning Disabled or Missing</small></td>
+                    <td><code>CS-TF-S3-003</code><br><small><strong>S3 Bucket Versioning Disabled or Missing</strong></small><br><small class="text-muted">S3 bucket does not have object versioning enabled, risking accidental deletion or tampering.</small></td>
                     <td><code>aws_s3_bucket.financial_records</code><br><small>scenario_vulnerable.tf (L18-27)</small></td>
                     <td>
                         <div class="evidence-box"><strong>Evidence:</strong> S3 bucket does not have versioning enabled inline or via aws_s3_bucket_versioning.</div>
@@ -256,9 +267,9 @@
                 </tr>
                 
                 <tr>
-                    <td><strong>8</strong></td>
+                    <td><strong>9</strong></td>
                     <td><span class="badge badge-medium">MEDIUM</span></td>
-                    <td><code>CS-TF-LOG-002</code><br><small>CloudTrail Log Files Not Encrypted with KMS CMK</small></td>
+                    <td><code>CS-TF-LOG-002</code><br><small><strong>CloudTrail Log Files Not Encrypted with KMS CMK</strong></small><br><small class="text-muted">CloudTrail trail does not specify `kms_key_id`, relying only on default S3 server encryption.</small></td>
                     <td><code>aws_cloudtrail.core_audit_trail</code><br><small>scenario_vulnerable.tf (L84-91)</small></td>
                     <td>
                         <div class="evidence-box"><strong>Evidence:</strong> CloudTrail resource is missing &#x27;kms_key_id&#x27; parameter.</div>
@@ -367,6 +378,14 @@ This strongly indicates intentional lateral persistence following privilege esca
                     
                     <tr>
                         <td><strong>2</strong></td>
+                        <td><code>CS-TF-IAM-003</code><br><small>IAM Policy Grants Full Administrator Privileges</small></td>
+                        <td><code>aws_iam_policy.developer_full_admin</code></td>
+                        <td><span class="badge badge-fixed">FIXED</span></td>
+                        <td>Verified: IAM Policy Grants Full Administrator Privileges is completely resolved in the remediated configuration.</td>
+                    </tr>
+                    
+                    <tr>
+                        <td><strong>3</strong></td>
                         <td><code>CS-TF-LOG-001</code><br><small>CloudTrail Logging Disabled</small></td>
                         <td><code>aws_cloudtrail.core_audit_trail</code></td>
                         <td><span class="badge badge-fixed">FIXED</span></td>
@@ -374,7 +393,7 @@ This strongly indicates intentional lateral persistence following privilege esca
                     </tr>
                     
                     <tr>
-                        <td><strong>3</strong></td>
+                        <td><strong>4</strong></td>
                         <td><code>CS-TF-S3-001</code><br><small>S3 Bucket Has Public ACL</small></td>
                         <td><code>aws_s3_bucket.financial_records</code></td>
                         <td><span class="badge badge-fixed">FIXED</span></td>
@@ -382,7 +401,7 @@ This strongly indicates intentional lateral persistence following privilege esca
                     </tr>
                     
                     <tr>
-                        <td><strong>4</strong></td>
+                        <td><strong>5</strong></td>
                         <td><code>CS-TF-S3-002</code><br><small>S3 Bucket Server-Side Encryption Missing or Disabled</small></td>
                         <td><code>aws_s3_bucket.financial_records</code></td>
                         <td><span class="badge badge-fixed">FIXED</span></td>
@@ -390,7 +409,7 @@ This strongly indicates intentional lateral persistence following privilege esca
                     </tr>
                     
                     <tr>
-                        <td><strong>5</strong></td>
+                        <td><strong>6</strong></td>
                         <td><code>CS-TF-S3-004</code><br><small>S3 Public Access Block Missing or Permissive</small></td>
                         <td><code>aws_s3_bucket.financial_records</code></td>
                         <td><span class="badge badge-fixed">FIXED</span></td>
@@ -398,7 +417,7 @@ This strongly indicates intentional lateral persistence following privilege esca
                     </tr>
                     
                     <tr>
-                        <td><strong>6</strong></td>
+                        <td><strong>7</strong></td>
                         <td><code>CS-TF-LOG-003</code><br><small>CloudTrail Multi-Region Logging Disabled</small></td>
                         <td><code>aws_cloudtrail.core_audit_trail</code></td>
                         <td><span class="badge badge-fixed">FIXED</span></td>
@@ -406,7 +425,7 @@ This strongly indicates intentional lateral persistence following privilege esca
                     </tr>
                     
                     <tr>
-                        <td><strong>7</strong></td>
+                        <td><strong>8</strong></td>
                         <td><code>CS-TF-S3-003</code><br><small>S3 Bucket Versioning Disabled or Missing</small></td>
                         <td><code>aws_s3_bucket.financial_records</code></td>
                         <td><span class="badge badge-fixed">FIXED</span></td>
@@ -414,7 +433,7 @@ This strongly indicates intentional lateral persistence following privilege esca
                     </tr>
                     
                     <tr>
-                        <td><strong>8</strong></td>
+                        <td><strong>9</strong></td>
                         <td><code>CS-TF-LOG-002</code><br><small>CloudTrail Log Files Not Encrypted with KMS CMK</small></td>
                         <td><code>aws_cloudtrail.core_audit_trail</code></td>
                         <td><span class="badge badge-fixed">FIXED</span></td>

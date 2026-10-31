@@ -4,9 +4,9 @@
 The CloudSentry test suite provides comprehensive, automated verification of all parsing, rule evaluation, sequence correlation, remediation verification, and UI execution paths.
 
 - **Test Framework**: `pytest` 9.1.1 with `pytest-cov` 7.1.0
-- **Total Test Cases**: 41 passed, 0 failed, 0 skipped
-- **Total Execution Time**: ~3.3 seconds
-- **Line Coverage**: 87% across all core packages
+- **Total Test Cases**: 48 passed, 0 failed, 0 skipped
+- **Total Execution Time**: ~3.97 seconds
+- **Line Coverage**: 89% across all core packages
 
 ---
 
@@ -107,5 +107,5 @@ tests/test_terraform_parser.py .....                                     [ 68%]
 tests/test_terraform_rules.py ...........                                [ 95%]
 tests/test_ui.py ..                                                      [100%]
 
-============================= 41 passed in 3.32s ==============================
+============================= 48 passed in 3.97s ==============================
 ```

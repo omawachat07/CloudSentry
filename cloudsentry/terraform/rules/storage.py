@@ -49,7 +49,7 @@ class S3PublicACLRule(TerraformRule):
                         status=EvaluationStatus.UNKNOWN,
                         custom_explanation="ACL value is dynamic or unresolved; verification required.",
                     )
-                if acl in ["public-read", "public-read-write", "website"]:
+                if acl in ["public-read", "public-read-write"]:
                     return self.create_finding(
                         resource=resource,
                         evidence={"acl": acl, "bucket": resource.attributes.get("bucket")},
@@ -289,8 +289,12 @@ class S3PublicPolicyRule(TerraformRule):
         if not raw_policy:
             return None
 
-        # If policy is dynamic jsonencode or variable
-        if isinstance(raw_policy, str) and "${" in raw_policy:
+        from cloudsentry.terraform.rules.iam import parse_policy_document
+
+        policy_dict = parse_policy_document(raw_policy)
+
+        # If policy cannot be parsed and has dynamic interpolation
+        if policy_dict is None and isinstance(raw_policy, str) and "${" in raw_policy:
             return self.create_finding(
                 resource=resource,
                 evidence={"policy_expression": raw_policy},
@@ -299,15 +303,6 @@ class S3PublicPolicyRule(TerraformRule):
                 status=EvaluationStatus.UNKNOWN,
                 custom_explanation="Policy contains dynamic expression or variable that cannot be statically resolved.",
             )
-
-        policy_dict = None
-        if isinstance(raw_policy, dict):
-            policy_dict = raw_policy
-        elif isinstance(raw_policy, str):
-            try:
-                policy_dict = json.loads(raw_policy)
-            except Exception:
-                pass
 
         if policy_dict and isinstance(policy_dict, dict):
             statements = policy_dict.get("Statement", [])

@@ -35,18 +35,19 @@ sequenceDiagram
 ## 2. Actual Findings Produced
 
 ### A. Preventative Infrastructure Analysis (Vulnerable Baseline)
-The static evaluation of `scenario_vulnerable.tf` identified **8 distinct security weaknesses**:
+The static evaluation of `scenario_vulnerable.tf` identified **9 distinct security weaknesses**:
 
 | # | Rule ID | Severity | Affected Resource | Weakness Description |
 | :--- | :--- | :--- | :--- | :--- |
 | 1 | `CS-TF-NET-001` | **CRITICAL** | `aws_security_group.bastion_ingress_sg` | Port 22 (SSH) open to `0.0.0.0/0` |
-| 2 | `CS-TF-LOG-001` | **CRITICAL** | `aws_cloudtrail.core_audit_trail` | `enable_logging` explicitly set to `false` |
-| 3 | `CS-TF-S3-001` | **HIGH** | `aws_s3_bucket.financial_records` | `acl` attribute set to `public-read` |
-| 4 | `CS-TF-S3-002` | **HIGH** | `aws_s3_bucket.financial_records` | Server-Side Encryption missing/disabled |
-| 5 | `CS-TF-S3-004` | **HIGH** | `aws_s3_bucket.financial_records` | S3 Public Access Block missing |
-| 6 | `CS-TF-LOG-003` | **HIGH** | `aws_cloudtrail.core_audit_trail` | `is_multi_region_trail = false` |
-| 7 | `CS-TF-S3-003` | **MEDIUM** | `aws_s3_bucket.financial_records` | S3 Versioning disabled |
-| 8 | `CS-TF-LOG-002` | **MEDIUM** | `aws_cloudtrail.core_audit_trail` | KMS Customer Managed Key missing |
+| 2 | `CS-TF-IAM-003` | **CRITICAL** | `aws_iam_policy.developer_full_admin` | Action: "*" on Resource: "*" (Full Admin Access) |
+| 3 | `CS-TF-LOG-001` | **CRITICAL** | `aws_cloudtrail.core_audit_trail` | `enable_logging` explicitly set to `false` |
+| 4 | `CS-TF-S3-001` | **HIGH** | `aws_s3_bucket.financial_records` | `acl` attribute set to `public-read` |
+| 5 | `CS-TF-S3-002` | **HIGH** | `aws_s3_bucket.financial_records` | Server-Side Encryption missing/disabled |
+| 6 | `CS-TF-S3-004` | **HIGH** | `aws_s3_bucket.financial_records` | S3 Public Access Block missing |
+| 7 | `CS-TF-LOG-003` | **HIGH** | `aws_cloudtrail.core_audit_trail` | `is_multi_region_trail = false` |
+| 8 | `CS-TF-S3-003` | **MEDIUM** | `aws_s3_bucket.financial_records` | S3 Versioning disabled |
+| 9 | `CS-TF-LOG-002` | **MEDIUM** | `aws_cloudtrail.core_audit_trail` | KMS Customer Managed Key missing |
 
 ---
 
@@ -67,8 +68,8 @@ The CloudTrail engine ingested **7 normalized audit records** and triggered **6 
 ### C. Remediation Verification Outcome
 Running `RemediationVerifier` against `scenario_remediated.tf` using the **identical rule engine**:
 
-- **Targeted Weaknesses**: 8
-- **Findings Confirmed FIXED**: **8 / 8 (100%)**
+- **Targeted Weaknesses**: 9
+- **Findings Confirmed FIXED**: **9 / 9 (100%)**
 - **Residual Findings Remaining**: 0
 - **False Fixes Prevented**: 0 unverified assumptions allowed.
 
@@ -90,7 +91,7 @@ Running `RemediationVerifier` against `scenario_remediated.tf` using the **ident
 ## 4. Empirical Performance Measurements
 Measurements taken on local workstation (Python 3.14.8, Windows 11):
 
-- **Full Pytest Suite (41 tests)**: `3.32 seconds`
+- **Full Pytest Suite (48 tests)**: `3.97 seconds`
 - **Terraform Parsing & Evaluation (Operation Exposed Cloud)**: `0.048 seconds`
 - **CloudTrail Normalization & Detection (7 events)**: `0.015 seconds`
 - **Full CLI Demonstration Run (including report generation)**: `0.380 seconds`

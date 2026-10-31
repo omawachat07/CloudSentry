@@ -18,9 +18,10 @@ def test_operation_exposed_cloud_e2e(tmp_path):
     # 1. Terraform Analysis
     tf_engine = TerraformEngine()
     tf_findings = tf_engine.analyze_file(vuln_tf)
-    assert len(tf_findings) >= 7
+    assert len(tf_findings) == 9
     vuln_rules = {f.rule_id for f in tf_findings}
     assert "CS-TF-NET-001" in vuln_rules
+    assert "CS-TF-IAM-003" in vuln_rules
     assert "CS-TF-S3-001" in vuln_rules
     assert "CS-TF-LOG-001" in vuln_rules
 
@@ -51,6 +52,7 @@ def test_operation_exposed_cloud_e2e(tmp_path):
         vuln_tf.read_text(encoding="utf-8"),
         rem_tf.read_text(encoding="utf-8"),
     )
+    assert len(verifications) == 9
     # All vulnerable findings should be fixed
     for v in verifications:
         assert v.remediation_status.value == "FIXED"

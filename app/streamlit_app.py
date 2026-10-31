@@ -96,17 +96,27 @@ if "baseline_content" not in st.session_state:
 
 def run_full_pipeline():
     """Executes the complete analysis pipeline across loaded state content."""
-    tf_engine = TerraformEngine()
-    st.session_state.tf_findings = tf_engine.analyze_content(
-        st.session_state.vuln_content, source_file="scenario_vulnerable.tf"
-    )
+    st.session_state.pipeline_error = None
+    try:
+        tf_engine = TerraformEngine()
+        st.session_state.tf_findings = tf_engine.analyze_content(
+            st.session_state.vuln_content, source_file="scenario_vulnerable.tf"
+        )
+    except Exception as e:
+        st.session_state.pipeline_error = f"Terraform Scan Error: {e}"
+        st.session_state.tf_findings = []
+        return
 
-    ct_parser = CloudTrailParser()
-    records = ct_parser.parse_string(st.session_state.ct_content, source_name="cloudtrail_events.json")
-    st.session_state.ct_records = ct_parser.sort_chronologically(records)
-
-    det_engine = DetectionEngine()
-    st.session_state.ct_alerts = det_engine.analyze(st.session_state.ct_records)
+    try:
+        ct_parser = CloudTrailParser()
+        records = ct_parser.parse_string(st.session_state.ct_content, source_name="cloudtrail_events.json")
+        st.session_state.ct_records = ct_parser.sort_chronologically(records)
+        det_engine = DetectionEngine()
+        st.session_state.ct_alerts = det_engine.analyze(st.session_state.ct_records)
+    except Exception as e:
+        st.session_state.pipeline_error = f"CloudTrail Parsing Error: {e}"
+        st.session_state.ct_records = []
+        st.session_state.ct_alerts = []
 
     try:
         base_data = json.loads(st.session_state.baseline_content)
@@ -117,15 +127,19 @@ def run_full_pipeline():
     except Exception:
         st.session_state.baseline_deviations = []
 
-    verifier = RemediationVerifier(tf_engine)
-    verifs, _, diff_str = verifier.verify_configurations(
-        original_content=st.session_state.vuln_content,
-        remediated_content=st.session_state.rem_content,
-        original_file_name="vulnerable.tf",
-        remediated_file_name="remediated.tf",
-    )
-    st.session_state.verifications = verifs
-    st.session_state.diff_str = diff_str
+    try:
+        verifier = RemediationVerifier(tf_engine)
+        verifs, _, diff_str = verifier.verify_configurations(
+            original_content=st.session_state.vuln_content,
+            remediated_content=st.session_state.rem_content,
+            original_file_name="vulnerable.tf",
+            remediated_file_name="remediated.tf",
+        )
+        st.session_state.verifications = verifs
+        st.session_state.diff_str = diff_str
+    except Exception as e:
+        st.session_state.verifications = []
+        st.session_state.diff_str = ""
 
 
 # Sidebar
@@ -164,8 +178,11 @@ tabs = st.tabs([
 ])
 
 # If empty, run initial demo automatically
-if not st.session_state.tf_findings:
+if not st.session_state.tf_findings and not st.session_state.get("pipeline_error"):
     run_full_pipeline()
+
+if st.session_state.get("pipeline_error"):
+    st.error(f"⚠️ {st.session_state.pipeline_error}")
 
 # -----------------------------------------------------------------------------
 # TAB 1: OVERVIEW
@@ -381,6 +398,17 @@ with tabs[4]:
 with tabs[5]:
     st.header("Remediation & Independent Rule-Based Verification")
     st.caption("Verification results are derived by re-evaluating the remediated configuration using the exact same rule engine.")
+
+    uploaded_rem = st.file_uploader(
+        "Upload remediated Terraform configuration (.tf) to verify fixes:",
+        type=["tf"],
+        key="rem_uploader",
+    )
+    if uploaded_rem:
+        st.session_state.rem_content = uploaded_rem.getvalue().decode("utf-8")
+        if st.button("Re-evaluate Verification on Uploaded Remediated File", type="primary"):
+            run_full_pipeline()
+            st.rerun()
 
     if hasattr(st.session_state, "verifications") and st.session_state.verifications:
         v_col1, v_col2 = st.columns([3, 2])

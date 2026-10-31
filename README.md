@@ -12,7 +12,7 @@
 
 Unlike superficial dashboards with hardcoded findings, CloudSentry features genuine HCL Abstract Syntax Tree (AST) parsing, normalized UTC audit trail processing, multi-event attack sequence correlation, and independent, rule-based before-and-after remediation verification.
 
-![CloudSentry Dashboard Overview](docs/screenshots/overview.png)
+![CloudSentry Dashboard Overview](docs/screenshots/01_overview.png)
 
 ---
 
@@ -67,7 +67,7 @@ C:\CloudSentry Project\
 │   └── operation_exposed_cloud/  # Signature vulnerable & remediated fixtures
 ├── app/
 │   └── streamlit_app.py   # 7-tab interactive SOC analyst web interface
-├── tests/                 # 41 automated pytest test cases (87% coverage)
+├── tests/                 # 48 automated pytest test cases (89% coverage)
 ├── docs/                  # Architecture, Threat Model, Rules, Testing, Interview Guide
 ├── pyproject.toml
 └── requirements.txt
@@ -112,7 +112,7 @@ python -m cloudsentry.cli scan-ct path/to/cloudtrail.json
 ```
 
 ### Option C: Automated Pytest Suite
-Execute all 41 test cases:
+Execute all 48 test cases:
 ```bash
 python -m pytest -v
 python -m pytest --cov=cloudsentry --cov-report=term-missing
@@ -124,10 +124,10 @@ python -m pytest --cov=cloudsentry --cov-report=term-missing
 
 CloudSentry includes an end-to-end synthetic scenario demonstrating a complete cloud attack and remediation lifecycle:
 
-1. **Preventative Scan**: Detects 8 security weaknesses in `scenario_vulnerable.tf` (open SSH, public S3 bucket, full admin IAM policy, disabled CloudTrail).
+1. **Preventative Scan**: Detects 9 security weaknesses in `scenario_vulnerable.tf` (open SSH, public S3 bucket, missing encryption, missing versioning, missing public access block, full admin IAM policy, disabled CloudTrail, missing KMS CMK, disabled multi-region logging).
 2. **Detective Audit**: Parses 7 CloudTrail events, identifying public S3 exposure, open SG ingress, high-privilege IAM policy attachment, and defense impairment (`StopLogging`).
 3. **Attack Correlation**: Correlates the `AttachUserPolicy` and `CreateAccessKey` events on user `contractor-dev` within 12 minutes, triggering `CS-CT-SEQ-001` (CRITICAL).
-4. **Remediation & Verification**: Evaluates `scenario_remediated.tf`, verifying that all 8 original findings are **FIXED** (100% resolution).
+4. **Remediation & Verification**: Evaluates `scenario_remediated.tf`, verifying that all 9 original findings are **FIXED** (100% resolution).
 5. **Report Export**: Outputs `operation_exposed_cloud_report.json` and `operation_exposed_cloud_report.html`.
 
 ---

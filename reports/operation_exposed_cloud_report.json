@@ -2,16 +2,16 @@
   "report_metadata": {
     "tool_name": "CloudSentry",
     "tool_version": "1.0.0",
-    "generated_at": "2026-10-31T11:28:51.556654+00:00",
+    "generated_at": "2026-10-31T11:59:17.323735+00:00",
     "scope": "Offline Static Infrastructure (HCL) & Audit Log (CloudTrail) Assessment",
     "custom_metadata": {
       "scenario": "Operation Exposed Cloud"
     }
   },
   "summary": {
-    "terraform_findings_count": 8,
+    "terraform_findings_count": 9,
     "terraform_severity_breakdown": {
-      "CRITICAL": 2,
+      "CRITICAL": 3,
       "HIGH": 4,
       "MEDIUM": 2
     },
@@ -22,7 +22,7 @@
       "MEDIUM": 1
     },
     "remediation_status_breakdown": {
-      "FIXED": 8
+      "FIXED": 9
     }
   },
   "terraform_findings": [
@@ -53,6 +53,39 @@
         "CIS AWS Foundations Benchmark v1.4.0 (5.2)",
         "NIST 800-53 AC-17 Remote Access",
         "MITRE ATT&CK T1021.004 Remote Services: SSH"
+      ],
+      "confidence": "HIGH",
+      "limitations": "Evaluates static HCL resource definitions.",
+      "status": "CONFIRMED"
+    },
+    {
+      "rule_id": "CS-TF-IAM-003",
+      "rule_name": "IAM Policy Grants Full Administrator Privileges",
+      "description": "IAM policy grants unrestricted '*' Action on '*' Resource with Effect 'Allow'.",
+      "severity": "CRITICAL",
+      "category": "IAM",
+      "affected_resource": "aws_iam_policy.developer_full_admin",
+      "resource_type": "aws_iam_policy",
+      "resource_name": "developer_full_admin",
+      "source_file": "scenario_vulnerable.tf",
+      "resource_address": "aws_iam_policy.developer_full_admin",
+      "line_start": 60,
+      "line_end": 75,
+      "evidence": {
+        "statement": {
+          "Sid": "AllowAllActionsAcrossAccount",
+          "Effect": "Allow",
+          "Action": "*",
+          "Resource": "*"
+        }
+      },
+      "evidence_text": "Statement grants Effect: Allow with Action: '*' and Resource: '*'.",
+      "security_impact": "Any principal with this policy attached obtains complete, unrestricted superuser control over the entire AWS account.",
+      "recommended_remediation": "Replace wildcard privileges with scoped actions adhering to the principle of least privilege.",
+      "references": [
+        "CIS AWS Foundations Benchmark v1.4.0 (1.16)",
+        "NIST 800-53 AC-6 Least Privilege",
+        "MITRE ATT&CK T1078 Valid Accounts"
       ],
       "confidence": "HIGH",
       "limitations": "Evaluates static HCL resource definitions.",
@@ -100,7 +133,8 @@
       "line_start": 18,
       "line_end": 27,
       "evidence": {
-        "acl": "public-read"
+        "acl": "public-read",
+        "bucket": "corp-financial-records-prod"
       },
       "evidence_text": "Direct S3 bucket acl attribute is set to 'public-read'.",
       "security_impact": "Unauthorized external users can list, read, or overwrite sensitive data stored within the S3 bucket.",
@@ -270,7 +304,7 @@
       "remediation": "Immediately restore restrictive bucket policy or ACL, re-enable S3 Block Public Access, and audit S3 access logs for unauthorized object downloads.",
       "confidence": "HIGH",
       "limitations": "Requires requestParameters or responseElements in CloudTrail event to inspect policy syntax.",
-      "created_at": "2026-10-31T11:28:51.535011Z"
+      "created_at": "2026-10-31T11:59:17.289775Z"
     },
     {
       "alert_id": "CS-CT-NET-001-1-c5a01bc1-1004-44bb-9004-abcdef000004",
@@ -291,7 +325,7 @@
       "remediation": "Revoke the unauthorized ingress rule via RevokeSecurityGroupIngress, and audit any instances attached to this security group.",
       "confidence": "HIGH",
       "limitations": "Analyzes requestParameters for ipPermissions structure standard in AWS EC2 API.",
-      "created_at": "2026-10-31T11:28:51.535037Z"
+      "created_at": "2026-10-31T11:59:17.289801Z"
     },
     {
       "alert_id": "CS-CT-SEQ-001-2-c5a01bc1-1005-44bb-9005-abcdef000005",
@@ -313,7 +347,7 @@
       "remediation": "1. Immediately revoke the newly created access key.\n2. Detach the administrative policy from the affected user.\n3. Quarantine the user session and initiate an incident response triage.",
       "confidence": "HIGH",
       "limitations": "Requires both events to share exact matching target identity and strictly occur within the configured 60-minute window. Does not trigger if either event is missing or identities conflict.",
-      "created_at": "2026-10-31T11:28:51.535144Z"
+      "created_at": "2026-10-31T11:59:17.289887Z"
     },
     {
       "alert_id": "CS-CT-IAM-001-1-c5a01bc1-1005-44bb-9005-abcdef000005",
@@ -335,7 +369,7 @@
       "remediation": "Review the target identity's operational need for elevated permissions, detach the administrative policy if unauthorized, and review recent activity for the principal.",
       "confidence": "HIGH",
       "limitations": "Flags AdministratorAccess attachments and policies with wildcard Statement Action/Resource.",
-      "created_at": "2026-10-31T11:28:51.535055Z"
+      "created_at": "2026-10-31T11:59:17.289817Z"
     },
     {
       "alert_id": "CS-CT-BASE-001-1-c5a01bc1-1007-44bb-9007-abcdef000007",
@@ -356,7 +390,7 @@
       "remediation": "Verify whether the unapproved region or sensitive call corresponds to an authorized operational change. Update the organization baseline or revoke unauthorized access.",
       "confidence": "HIGH",
       "limitations": "Deviations are indicators of anomaly, not definitive proof of malicious compromise. Baseline must be configured accurately to prevent false positives.",
-      "created_at": "2026-10-31T11:28:51.535193Z"
+      "created_at": "2026-10-31T11:59:17.289917Z"
     },
     {
       "alert_id": "CS-CT-IAM-002-1-c5a01bc1-1006-44bb-9006-abcdef000006",
@@ -377,7 +411,7 @@
       "remediation": "Verify with the user whether this access key was legitimately requested. If unrecognized, immediately deactivate and delete the access key in IAM.",
       "confidence": "HIGH",
       "limitations": "Access key creation is a standard administrative task; alert represents an observed indicator requiring contextual correlation.",
-      "created_at": "2026-10-31T11:28:51.535072Z"
+      "created_at": "2026-10-31T11:59:17.289830Z"
     }
   ],
   "correlated_findings": [
@@ -418,6 +452,46 @@
       "supporting_events": [],
       "correlation_type": "NONE",
       "correlation_explanation": "No runtime audit events were observed in the provided log sample for resource 'bastion_ingress_sg'. Finding is preventative-only.",
+      "confidence": "MEDIUM"
+    },
+    {
+      "terraform_finding": {
+        "rule_id": "CS-TF-IAM-003",
+        "rule_name": "IAM Policy Grants Full Administrator Privileges",
+        "description": "IAM policy grants unrestricted '*' Action on '*' Resource with Effect 'Allow'.",
+        "severity": "CRITICAL",
+        "category": "IAM",
+        "affected_resource": "aws_iam_policy.developer_full_admin",
+        "resource_type": "aws_iam_policy",
+        "resource_name": "developer_full_admin",
+        "source_file": "scenario_vulnerable.tf",
+        "resource_address": "aws_iam_policy.developer_full_admin",
+        "line_start": 60,
+        "line_end": 75,
+        "evidence": {
+          "statement": {
+            "Sid": "AllowAllActionsAcrossAccount",
+            "Effect": "Allow",
+            "Action": "*",
+            "Resource": "*"
+          }
+        },
+        "evidence_text": "Statement grants Effect: Allow with Action: '*' and Resource: '*'.",
+        "security_impact": "Any principal with this policy attached obtains complete, unrestricted superuser control over the entire AWS account.",
+        "recommended_remediation": "Replace wildcard privileges with scoped actions adhering to the principle of least privilege.",
+        "references": [
+          "CIS AWS Foundations Benchmark v1.4.0 (1.16)",
+          "NIST 800-53 AC-6 Least Privilege",
+          "MITRE ATT&CK T1078 Valid Accounts"
+        ],
+        "confidence": "HIGH",
+        "limitations": "Evaluates static HCL resource definitions.",
+        "status": "CONFIRMED"
+      },
+      "cloudtrail_alerts": [],
+      "supporting_events": [],
+      "correlation_type": "NONE",
+      "correlation_explanation": "No runtime audit events were observed in the provided log sample for resource 'developer_full_admin'. Finding is preventative-only.",
       "confidence": "MEDIUM"
     },
     {
@@ -470,7 +544,8 @@
         "line_start": 18,
         "line_end": 27,
         "evidence": {
-          "acl": "public-read"
+          "acl": "public-read",
+          "bucket": "corp-financial-records-prod"
         },
         "evidence_text": "Direct S3 bucket acl attribute is set to 'public-read'.",
         "security_impact": "Unauthorized external users can list, read, or overwrite sensitive data stored within the S3 bucket.",
@@ -484,11 +559,112 @@
         "limitations": "Evaluates static HCL resource definitions.",
         "status": "CONFIRMED"
       },
-      "cloudtrail_alerts": [],
-      "supporting_events": [],
-      "correlation_type": "NONE",
-      "correlation_explanation": "No runtime audit events were observed in the provided log sample for resource 'financial_records'. Finding is preventative-only.",
-      "confidence": "MEDIUM"
+      "cloudtrail_alerts": [
+        {
+          "alert_id": "CS-CT-S3-001-1-c5a01bc1-1003-44bb-9003-abcdef000003",
+          "rule_id": "CS-CT-S3-001",
+          "rule_name": "S3 Storage Public Exposure Modification",
+          "severity": "CRITICAL",
+          "alert_type": "CONFIRMED_EXPOSURE",
+          "title": "Public S3 Bucket Policy Applied to 'corp-financial-records-prod'",
+          "explanation": "Principal 'contractor-dev' executed PutBucketPolicy on bucket 'corp-financial-records-prod' granting unrestricted access to Principal '*'.",
+          "supporting_event_ids": [
+            "c5a01bc1-1003-44bb-9003-abcdef000003"
+          ],
+          "affected_resources": [
+            "corp-financial-records-prod"
+          ],
+          "mitre_technique": "T1530: Data from Cloud Storage Object",
+          "mitre_tactic": "Exfiltration / Initial Access",
+          "remediation": "Immediately restore restrictive bucket policy or ACL, re-enable S3 Block Public Access, and audit S3 access logs for unauthorized object downloads.",
+          "confidence": "HIGH",
+          "limitations": "Requires requestParameters or responseElements in CloudTrail event to inspect policy syntax.",
+          "created_at": "2026-10-31T11:59:17.289775Z"
+        }
+      ],
+      "supporting_events": [
+        {
+          "event_id": "c5a01bc1-1003-44bb-9003-abcdef000003",
+          "event_time": "2026-10-31T14:15:30Z",
+          "event_source": "s3.amazonaws.com",
+          "event_name": "PutBucketPolicy",
+          "aws_region": "us-east-1",
+          "source_ip_address": "203.0.113.195",
+          "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+          "user_identity": {
+            "type": "IAMUser",
+            "principalId": "AIDAJINTRUDER9999999",
+            "arn": "arn:aws:iam::123456789012:user/contractor-dev",
+            "accountId": "123456789012",
+            "userName": "contractor-dev"
+          },
+          "principal_id": "AIDAJINTRUDER9999999",
+          "arn": "arn:aws:iam::123456789012:user/contractor-dev",
+          "account_id": "123456789012",
+          "user_name": "contractor-dev",
+          "request_parameters": {
+            "bucketName": "corp-financial-records-prod",
+            "bucketPolicy": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Sid": "PublicExposedReadAccess",
+                  "Effect": "Allow",
+                  "Principal": "*",
+                  "Action": "s3:GetObject",
+                  "Resource": "arn:aws:s3:::corp-financial-records-prod/*"
+                }
+              ]
+            }
+          },
+          "response_elements": null,
+          "resources": [],
+          "error_code": null,
+          "error_message": null,
+          "read_only": false,
+          "file_order_index": 2,
+          "raw_json": {
+            "eventVersion": "1.08",
+            "userIdentity": {
+              "type": "IAMUser",
+              "principalId": "AIDAJINTRUDER9999999",
+              "arn": "arn:aws:iam::123456789012:user/contractor-dev",
+              "accountId": "123456789012",
+              "userName": "contractor-dev"
+            },
+            "eventTime": "2026-10-31T14:15:30Z",
+            "eventSource": "s3.amazonaws.com",
+            "eventName": "PutBucketPolicy",
+            "awsRegion": "us-east-1",
+            "sourceIPAddress": "203.0.113.195",
+            "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+            "requestParameters": {
+              "bucketName": "corp-financial-records-prod",
+              "bucketPolicy": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Sid": "PublicExposedReadAccess",
+                    "Effect": "Allow",
+                    "Principal": "*",
+                    "Action": "s3:GetObject",
+                    "Resource": "arn:aws:s3:::corp-financial-records-prod/*"
+                  }
+                ]
+              }
+            },
+            "responseElements": null,
+            "eventID": "c5a01bc1-1003-44bb-9003-abcdef000003",
+            "readOnly": false,
+            "eventType": "AwsApiCall",
+            "managementEvent": true,
+            "recipientAccountId": "123456789012"
+          }
+        }
+      ],
+      "correlation_type": "CONFIRMED_RESOURCE_MATCH",
+      "correlation_explanation": "Strong correlation: The static misconfiguration in aws_s3_bucket.financial_records is directly backed by 1 active CloudTrail detection(s): 'Public S3 Bucket Policy Applied to 'corp-financial-records-prod''.",
+      "confidence": "HIGH"
     },
     {
       "terraform_finding": {
@@ -518,11 +694,112 @@
         "limitations": "Evaluates static HCL resource definitions.",
         "status": "CONFIRMED"
       },
-      "cloudtrail_alerts": [],
-      "supporting_events": [],
-      "correlation_type": "NONE",
-      "correlation_explanation": "No runtime audit events were observed in the provided log sample for resource 'financial_records'. Finding is preventative-only.",
-      "confidence": "MEDIUM"
+      "cloudtrail_alerts": [
+        {
+          "alert_id": "CS-CT-S3-001-1-c5a01bc1-1003-44bb-9003-abcdef000003",
+          "rule_id": "CS-CT-S3-001",
+          "rule_name": "S3 Storage Public Exposure Modification",
+          "severity": "CRITICAL",
+          "alert_type": "CONFIRMED_EXPOSURE",
+          "title": "Public S3 Bucket Policy Applied to 'corp-financial-records-prod'",
+          "explanation": "Principal 'contractor-dev' executed PutBucketPolicy on bucket 'corp-financial-records-prod' granting unrestricted access to Principal '*'.",
+          "supporting_event_ids": [
+            "c5a01bc1-1003-44bb-9003-abcdef000003"
+          ],
+          "affected_resources": [
+            "corp-financial-records-prod"
+          ],
+          "mitre_technique": "T1530: Data from Cloud Storage Object",
+          "mitre_tactic": "Exfiltration / Initial Access",
+          "remediation": "Immediately restore restrictive bucket policy or ACL, re-enable S3 Block Public Access, and audit S3 access logs for unauthorized object downloads.",
+          "confidence": "HIGH",
+          "limitations": "Requires requestParameters or responseElements in CloudTrail event to inspect policy syntax.",
+          "created_at": "2026-10-31T11:59:17.289775Z"
+        }
+      ],
+      "supporting_events": [
+        {
+          "event_id": "c5a01bc1-1003-44bb-9003-abcdef000003",
+          "event_time": "2026-10-31T14:15:30Z",
+          "event_source": "s3.amazonaws.com",
+          "event_name": "PutBucketPolicy",
+          "aws_region": "us-east-1",
+          "source_ip_address": "203.0.113.195",
+          "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+          "user_identity": {
+            "type": "IAMUser",
+            "principalId": "AIDAJINTRUDER9999999",
+            "arn": "arn:aws:iam::123456789012:user/contractor-dev",
+            "accountId": "123456789012",
+            "userName": "contractor-dev"
+          },
+          "principal_id": "AIDAJINTRUDER9999999",
+          "arn": "arn:aws:iam::123456789012:user/contractor-dev",
+          "account_id": "123456789012",
+          "user_name": "contractor-dev",
+          "request_parameters": {
+            "bucketName": "corp-financial-records-prod",
+            "bucketPolicy": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Sid": "PublicExposedReadAccess",
+                  "Effect": "Allow",
+                  "Principal": "*",
+                  "Action": "s3:GetObject",
+                  "Resource": "arn:aws:s3:::corp-financial-records-prod/*"
+                }
+              ]
+            }
+          },
+          "response_elements": null,
+          "resources": [],
+          "error_code": null,
+          "error_message": null,
+          "read_only": false,
+          "file_order_index": 2,
+          "raw_json": {
+            "eventVersion": "1.08",
+            "userIdentity": {
+              "type": "IAMUser",
+              "principalId": "AIDAJINTRUDER9999999",
+              "arn": "arn:aws:iam::123456789012:user/contractor-dev",
+              "accountId": "123456789012",
+              "userName": "contractor-dev"
+            },
+            "eventTime": "2026-10-31T14:15:30Z",
+            "eventSource": "s3.amazonaws.com",
+            "eventName": "PutBucketPolicy",
+            "awsRegion": "us-east-1",
+            "sourceIPAddress": "203.0.113.195",
+            "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+            "requestParameters": {
+              "bucketName": "corp-financial-records-prod",
+              "bucketPolicy": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Sid": "PublicExposedReadAccess",
+                    "Effect": "Allow",
+                    "Principal": "*",
+                    "Action": "s3:GetObject",
+                    "Resource": "arn:aws:s3:::corp-financial-records-prod/*"
+                  }
+                ]
+              }
+            },
+            "responseElements": null,
+            "eventID": "c5a01bc1-1003-44bb-9003-abcdef000003",
+            "readOnly": false,
+            "eventType": "AwsApiCall",
+            "managementEvent": true,
+            "recipientAccountId": "123456789012"
+          }
+        }
+      ],
+      "correlation_type": "CONFIRMED_RESOURCE_MATCH",
+      "correlation_explanation": "Strong correlation: The static misconfiguration in aws_s3_bucket.financial_records is directly backed by 1 active CloudTrail detection(s): 'Public S3 Bucket Policy Applied to 'corp-financial-records-prod''.",
+      "confidence": "HIGH"
     },
     {
       "terraform_finding": {
@@ -552,11 +829,112 @@
         "limitations": "Evaluates static HCL resource definitions.",
         "status": "CONFIRMED"
       },
-      "cloudtrail_alerts": [],
-      "supporting_events": [],
-      "correlation_type": "NONE",
-      "correlation_explanation": "No runtime audit events were observed in the provided log sample for resource 'financial_records'. Finding is preventative-only.",
-      "confidence": "MEDIUM"
+      "cloudtrail_alerts": [
+        {
+          "alert_id": "CS-CT-S3-001-1-c5a01bc1-1003-44bb-9003-abcdef000003",
+          "rule_id": "CS-CT-S3-001",
+          "rule_name": "S3 Storage Public Exposure Modification",
+          "severity": "CRITICAL",
+          "alert_type": "CONFIRMED_EXPOSURE",
+          "title": "Public S3 Bucket Policy Applied to 'corp-financial-records-prod'",
+          "explanation": "Principal 'contractor-dev' executed PutBucketPolicy on bucket 'corp-financial-records-prod' granting unrestricted access to Principal '*'.",
+          "supporting_event_ids": [
+            "c5a01bc1-1003-44bb-9003-abcdef000003"
+          ],
+          "affected_resources": [
+            "corp-financial-records-prod"
+          ],
+          "mitre_technique": "T1530: Data from Cloud Storage Object",
+          "mitre_tactic": "Exfiltration / Initial Access",
+          "remediation": "Immediately restore restrictive bucket policy or ACL, re-enable S3 Block Public Access, and audit S3 access logs for unauthorized object downloads.",
+          "confidence": "HIGH",
+          "limitations": "Requires requestParameters or responseElements in CloudTrail event to inspect policy syntax.",
+          "created_at": "2026-10-31T11:59:17.289775Z"
+        }
+      ],
+      "supporting_events": [
+        {
+          "event_id": "c5a01bc1-1003-44bb-9003-abcdef000003",
+          "event_time": "2026-10-31T14:15:30Z",
+          "event_source": "s3.amazonaws.com",
+          "event_name": "PutBucketPolicy",
+          "aws_region": "us-east-1",
+          "source_ip_address": "203.0.113.195",
+          "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+          "user_identity": {
+            "type": "IAMUser",
+            "principalId": "AIDAJINTRUDER9999999",
+            "arn": "arn:aws:iam::123456789012:user/contractor-dev",
+            "accountId": "123456789012",
+            "userName": "contractor-dev"
+          },
+          "principal_id": "AIDAJINTRUDER9999999",
+          "arn": "arn:aws:iam::123456789012:user/contractor-dev",
+          "account_id": "123456789012",
+          "user_name": "contractor-dev",
+          "request_parameters": {
+            "bucketName": "corp-financial-records-prod",
+            "bucketPolicy": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Sid": "PublicExposedReadAccess",
+                  "Effect": "Allow",
+                  "Principal": "*",
+                  "Action": "s3:GetObject",
+                  "Resource": "arn:aws:s3:::corp-financial-records-prod/*"
+                }
+              ]
+            }
+          },
+          "response_elements": null,
+          "resources": [],
+          "error_code": null,
+          "error_message": null,
+          "read_only": false,
+          "file_order_index": 2,
+          "raw_json": {
+            "eventVersion": "1.08",
+            "userIdentity": {
+              "type": "IAMUser",
+              "principalId": "AIDAJINTRUDER9999999",
+              "arn": "arn:aws:iam::123456789012:user/contractor-dev",
+              "accountId": "123456789012",
+              "userName": "contractor-dev"
+            },
+            "eventTime": "2026-10-31T14:15:30Z",
+            "eventSource": "s3.amazonaws.com",
+            "eventName": "PutBucketPolicy",
+            "awsRegion": "us-east-1",
+            "sourceIPAddress": "203.0.113.195",
+            "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+            "requestParameters": {
+              "bucketName": "corp-financial-records-prod",
+              "bucketPolicy": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Sid": "PublicExposedReadAccess",
+                    "Effect": "Allow",
+                    "Principal": "*",
+                    "Action": "s3:GetObject",
+                    "Resource": "arn:aws:s3:::corp-financial-records-prod/*"
+                  }
+                ]
+              }
+            },
+            "responseElements": null,
+            "eventID": "c5a01bc1-1003-44bb-9003-abcdef000003",
+            "readOnly": false,
+            "eventType": "AwsApiCall",
+            "managementEvent": true,
+            "recipientAccountId": "123456789012"
+          }
+        }
+      ],
+      "correlation_type": "CONFIRMED_RESOURCE_MATCH",
+      "correlation_explanation": "Strong correlation: The static misconfiguration in aws_s3_bucket.financial_records is directly backed by 1 active CloudTrail detection(s): 'Public S3 Bucket Policy Applied to 'corp-financial-records-prod''.",
+      "confidence": "HIGH"
     },
     {
       "terraform_finding": {
@@ -620,11 +998,112 @@
         "limitations": "Evaluates static HCL resource definitions.",
         "status": "CONFIRMED"
       },
-      "cloudtrail_alerts": [],
-      "supporting_events": [],
-      "correlation_type": "NONE",
-      "correlation_explanation": "No runtime audit events were observed in the provided log sample for resource 'financial_records'. Finding is preventative-only.",
-      "confidence": "MEDIUM"
+      "cloudtrail_alerts": [
+        {
+          "alert_id": "CS-CT-S3-001-1-c5a01bc1-1003-44bb-9003-abcdef000003",
+          "rule_id": "CS-CT-S3-001",
+          "rule_name": "S3 Storage Public Exposure Modification",
+          "severity": "CRITICAL",
+          "alert_type": "CONFIRMED_EXPOSURE",
+          "title": "Public S3 Bucket Policy Applied to 'corp-financial-records-prod'",
+          "explanation": "Principal 'contractor-dev' executed PutBucketPolicy on bucket 'corp-financial-records-prod' granting unrestricted access to Principal '*'.",
+          "supporting_event_ids": [
+            "c5a01bc1-1003-44bb-9003-abcdef000003"
+          ],
+          "affected_resources": [
+            "corp-financial-records-prod"
+          ],
+          "mitre_technique": "T1530: Data from Cloud Storage Object",
+          "mitre_tactic": "Exfiltration / Initial Access",
+          "remediation": "Immediately restore restrictive bucket policy or ACL, re-enable S3 Block Public Access, and audit S3 access logs for unauthorized object downloads.",
+          "confidence": "HIGH",
+          "limitations": "Requires requestParameters or responseElements in CloudTrail event to inspect policy syntax.",
+          "created_at": "2026-10-31T11:59:17.289775Z"
+        }
+      ],
+      "supporting_events": [
+        {
+          "event_id": "c5a01bc1-1003-44bb-9003-abcdef000003",
+          "event_time": "2026-10-31T14:15:30Z",
+          "event_source": "s3.amazonaws.com",
+          "event_name": "PutBucketPolicy",
+          "aws_region": "us-east-1",
+          "source_ip_address": "203.0.113.195",
+          "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+          "user_identity": {
+            "type": "IAMUser",
+            "principalId": "AIDAJINTRUDER9999999",
+            "arn": "arn:aws:iam::123456789012:user/contractor-dev",
+            "accountId": "123456789012",
+            "userName": "contractor-dev"
+          },
+          "principal_id": "AIDAJINTRUDER9999999",
+          "arn": "arn:aws:iam::123456789012:user/contractor-dev",
+          "account_id": "123456789012",
+          "user_name": "contractor-dev",
+          "request_parameters": {
+            "bucketName": "corp-financial-records-prod",
+            "bucketPolicy": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Sid": "PublicExposedReadAccess",
+                  "Effect": "Allow",
+                  "Principal": "*",
+                  "Action": "s3:GetObject",
+                  "Resource": "arn:aws:s3:::corp-financial-records-prod/*"
+                }
+              ]
+            }
+          },
+          "response_elements": null,
+          "resources": [],
+          "error_code": null,
+          "error_message": null,
+          "read_only": false,
+          "file_order_index": 2,
+          "raw_json": {
+            "eventVersion": "1.08",
+            "userIdentity": {
+              "type": "IAMUser",
+              "principalId": "AIDAJINTRUDER9999999",
+              "arn": "arn:aws:iam::123456789012:user/contractor-dev",
+              "accountId": "123456789012",
+              "userName": "contractor-dev"
+            },
+            "eventTime": "2026-10-31T14:15:30Z",
+            "eventSource": "s3.amazonaws.com",
+            "eventName": "PutBucketPolicy",
+            "awsRegion": "us-east-1",
+            "sourceIPAddress": "203.0.113.195",
+            "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+            "requestParameters": {
+              "bucketName": "corp-financial-records-prod",
+              "bucketPolicy": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Sid": "PublicExposedReadAccess",
+                    "Effect": "Allow",
+                    "Principal": "*",
+                    "Action": "s3:GetObject",
+                    "Resource": "arn:aws:s3:::corp-financial-records-prod/*"
+                  }
+                ]
+              }
+            },
+            "responseElements": null,
+            "eventID": "c5a01bc1-1003-44bb-9003-abcdef000003",
+            "readOnly": false,
+            "eventType": "AwsApiCall",
+            "managementEvent": true,
+            "recipientAccountId": "123456789012"
+          }
+        }
+      ],
+      "correlation_type": "CONFIRMED_RESOURCE_MATCH",
+      "correlation_explanation": "Strong correlation: The static misconfiguration in aws_s3_bucket.financial_records is directly backed by 1 active CloudTrail detection(s): 'Public S3 Bucket Policy Applied to 'corp-financial-records-prod''.",
+      "confidence": "HIGH"
     },
     {
       "terraform_finding": {
@@ -705,6 +1184,49 @@
       "diff_summary": "--- vulnerable.tf\n+++ remediated.tf\n@@ -1,6 +1,6 @@\n # ==============================================================================\n-# CloudSentry Signature Scenario: Operation Exposed Cloud (Vulnerable Baseline)\n-# WARNING: SYNTHETIC DEMONSTRATION FILE - DO NOT DEPLOY TO PRODUCTION\n+# CloudSentry Signature Scenario: Operation Exposed Cloud (Remediated Baseline)\n+# VERIFIED REMEDIATION CONFIGURATION - STRICT LEAST PRIVILEGE & DEFENSE-IN-DEPTH\n # ==============================================================================\n \n terraform {\n@@ -8,16 +8,16 @@\n }\n \n # ------------------------------------------------------------------------------\n-# 1. Storage Security Weakness: Exposed S3 Bucket\n-# Misconfigurations:\n-#  - Public-read ACL allows anonymous object listing/reading\n-#  - Server-side encryption missing\n-#  - Versioning disabled\n-#  - Public Access Block missing\n+# 1. Storage Security Hardened: Private, Encrypted, Versioned S3 Bucket\n+# Fixes Applied:\n+#  - acl = \"private\"\n+#  - Default server-side encryption enabled (AES256)\n+#  - Bucket versioning enabled\n+#  - Strict Public Access Block enforced\n # ------------------------------------------------------------------------------\n resource \"aws_s3_bucket\" \"financial_records\" {\n   bucket = \"corp-financial-records-prod\"\n-  acl    = \"public-read\"\n+  acl    = \"private\"\n \n   tags = {\n     Environment = \"Production\"\n@@ -26,21 +26,49 @@\n   }\n }\n \n+resource \"aws_s3_bucket_server_side_encryption_configuration\" \"financial_records_enc\" {\n+  bucket = aws_s3_bucket.financial_records.id\n+\n+  rule {\n+    apply_server_side_encryption_by_default {\n+      sse_algorithm = \"AES256\"\n+    }\n+  }\n+}\n+\n+resource \"aws_s3_bucket_versioning\" \"financial_records_ver\" {\n+  bucket = aws_s3_bucket.financial_records.id\n+\n+  versioning_configuration {\n+    status = \"Enabled\"\n+  }\n+}\n+\n+resource \"aws_s3_bucket_public_access_block\" \"financial_records_pab\" {\n+  bucket = aws_s3_bucket.financial_records.id\n+\n+  block_public_acls       = true\n+  block_public_policy     = true\n+  ignore_public_acls      = true\n+  restrict_public_buckets = true\n+}\n+\n # ------------------------------------------------------------------------------\n-# 2. Network Security Weakness: Overly Broad Administrative Ingress\n-# Misconfigurations:\n-#  - Port 22 (SSH) open to entire internet (0.0.0.0/0)\n+# 2. Network Security Hardened: Scoped Bastion Ingress\n+# Fixes Applied:\n+#  - Restrict port 22 (SSH) strictly to internal corporate VPN CIDR (10.10.4.0/24)\n+#  - No exposure to 0.0.0.0/0\n # ------------------------------------------------------------------------------\n resource \"aws_security_group\" \"bastion_ingress_sg\" {\n   name        = \"corp-bastion-sg\"\n-  description = \"Production bastion ingress security group\"\n+  description = \"Production bastion ingress security group - Hardened\"\n \n   ingress {\n-    description = \"Unrestricted administrative SSH access\"\n+    description = \"Restricted administrative SSH access via Corporate VPN\"\n     from_port   = 22\n     to_port     = 22\n     protocol    = \"tcp\"\n-    cidr_blocks = [\"0.0.0.0/0\"]\n+    cidr_blocks = [\"10.10.4.0/24\"]\n   }\n \n   egress {\n@@ -52,40 +80,46 @@\n }\n \n # ------------------------------------------------------------------------------\n-# 3. Identity & Access Weakness: Overly Permissive IAM Policy\n-# Misconfigurations:\n-#  - Wildcard Action \"*\" and Wildcard Resource \"*\" (Superuser Admin Access)\n-#  - Privilege escalation capabilities\n+# 3. Identity & Access Hardened: Scoped Least-Privilege IAM Policy\n+# Fixes Applied:\n+#  - Specific actions (s3:GetObject, s3:PutObject)\n+#  - Specific resource ARN (arn:aws:s3:::corp-financial-records-prod/*)\n+#  - No wildcard actions or admin privileges\n # ------------------------------------------------------------------------------\n resource \"aws_iam_policy\" \"developer_full_admin\" {\n-  name        = \"DeveloperElevatedAccessPolicy\"\n-  description = \"Excessive developer privileges\"\n+  name        = \"DeveloperScopedAccessPolicy\"\n+  description = \"Principle of least privilege application policy\"\n \n   policy = jsonencode({\n     Version = \"2012-10-17\"\n     Statement = [\n       {\n-        Sid      = \"AllowAllActionsAcrossAccount\"\n+        Sid      = \"AllowScopedStorageReadWrite\"\n         Effect   = \"Allow\"\n-        Action   = \"*\"\n-        Resource = \"*\"\n+        Action   = [\n+          \"s3:GetObject\",\n+          \"s3:PutObject\"\n+        ]\n+        Resource = \"arn:aws:s3:::corp-financial-records-prod/*\"\n       }\n     ]\n   })\n }\n \n # ------------------------------------------------------------------------------\n-# 4. Logging & Monitoring Weakness: Disabled CloudTrail & Missing CMK\n-# Misconfigurations:\n-#  - enable_logging = false\n-#  - Missing kms_key_id\n-#  - is_multi_region_trail = false\n+# 4. Logging & Monitoring Hardened: Fully Active Multi-Region KMS Trail\n+# Fixes Applied:\n+#  - enable_logging = true\n+#  - is_multi_region_trail = true\n+#  - kms_key_id configured\n+#  - Log file validation enabled\n # ------------------------------------------------------------------------------\n resource \"aws_cloudtrail\" \"core_audit_trail\" {\n   name                          = \"corp-main-audit-trail\"\n   s3_bucket_name                = \"corp-audit-logs-archive\"\n+  kms_key_id                    = \"arn:aws:kms:us-east-1:123456789012:key/12345678-1234-1234-1234-123456789abc\"\n   include_global_service_events = true\n-  is_multi_region_trail         = false\n-  enable_logging                = false\n-  enable_log_file_validation    = false\n+  is_multi_region_trail         = true\n+  enable_logging                = true\n+  enable_log_file_validation    = true\n }\n"
     },
     {
+      "rule_id": "CS-TF-IAM-003",
+      "rule_name": "IAM Policy Grants Full Administrator Privileges",
+      "resource_address": "aws_iam_policy.developer_full_admin",
+      "original_severity": "CRITICAL",
+      "remediation_status": "FIXED",
+      "explanation": "Verified: IAM Policy Grants Full Administrator Privileges is completely resolved in the remediated configuration.",
+      "original_finding": {
+        "rule_id": "CS-TF-IAM-003",
+        "rule_name": "IAM Policy Grants Full Administrator Privileges",
+        "description": "IAM policy grants unrestricted '*' Action on '*' Resource with Effect 'Allow'.",
+        "severity": "CRITICAL",
+        "category": "IAM",
+        "affected_resource": "aws_iam_policy.developer_full_admin",
+        "resource_type": "aws_iam_policy",
+        "resource_name": "developer_full_admin",
+        "source_file": "vulnerable.tf",
+        "resource_address": "aws_iam_policy.developer_full_admin",
+        "line_start": 60,
+        "line_end": 75,
+        "evidence": {
+          "statement": {
+            "Sid": "AllowAllActionsAcrossAccount",
+            "Effect": "Allow",
+            "Action": "*",
+            "Resource": "*"
+          }
+        },
+        "evidence_text": "Statement grants Effect: Allow with Action: '*' and Resource: '*'.",
+        "security_impact": "Any principal with this policy attached obtains complete, unrestricted superuser control over the entire AWS account.",
+        "recommended_remediation": "Replace wildcard privileges with scoped actions adhering to the principle of least privilege.",
+        "references": [
+          "CIS AWS Foundations Benchmark v1.4.0 (1.16)",
+          "NIST 800-53 AC-6 Least Privilege",
+          "MITRE ATT&CK T1078 Valid Accounts"
+        ],
+        "confidence": "HIGH",
+        "limitations": "Evaluates static HCL resource definitions.",
+        "status": "CONFIRMED"
+      },
+      "remediated_finding": null,
+      "diff_summary": "--- vulnerable.tf\n+++ remediated.tf\n@@ -1,6 +1,6 @@\n # ==============================================================================\n-# CloudSentry Signature Scenario: Operation Exposed Cloud (Vulnerable Baseline)\n-# WARNING: SYNTHETIC DEMONSTRATION FILE - DO NOT DEPLOY TO PRODUCTION\n+# CloudSentry Signature Scenario: Operation Exposed Cloud (Remediated Baseline)\n+# VERIFIED REMEDIATION CONFIGURATION - STRICT LEAST PRIVILEGE & DEFENSE-IN-DEPTH\n # ==============================================================================\n \n terraform {\n@@ -8,16 +8,16 @@\n }\n \n # ------------------------------------------------------------------------------\n-# 1. Storage Security Weakness: Exposed S3 Bucket\n-# Misconfigurations:\n-#  - Public-read ACL allows anonymous object listing/reading\n-#  - Server-side encryption missing\n-#  - Versioning disabled\n-#  - Public Access Block missing\n+# 1. Storage Security Hardened: Private, Encrypted, Versioned S3 Bucket\n+# Fixes Applied:\n+#  - acl = \"private\"\n+#  - Default server-side encryption enabled (AES256)\n+#  - Bucket versioning enabled\n+#  - Strict Public Access Block enforced\n # ------------------------------------------------------------------------------\n resource \"aws_s3_bucket\" \"financial_records\" {\n   bucket = \"corp-financial-records-prod\"\n-  acl    = \"public-read\"\n+  acl    = \"private\"\n \n   tags = {\n     Environment = \"Production\"\n@@ -26,21 +26,49 @@\n   }\n }\n \n+resource \"aws_s3_bucket_server_side_encryption_configuration\" \"financial_records_enc\" {\n+  bucket = aws_s3_bucket.financial_records.id\n+\n+  rule {\n+    apply_server_side_encryption_by_default {\n+      sse_algorithm = \"AES256\"\n+    }\n+  }\n+}\n+\n+resource \"aws_s3_bucket_versioning\" \"financial_records_ver\" {\n+  bucket = aws_s3_bucket.financial_records.id\n+\n+  versioning_configuration {\n+    status = \"Enabled\"\n+  }\n+}\n+\n+resource \"aws_s3_bucket_public_access_block\" \"financial_records_pab\" {\n+  bucket = aws_s3_bucket.financial_records.id\n+\n+  block_public_acls       = true\n+  block_public_policy     = true\n+  ignore_public_acls      = true\n+  restrict_public_buckets = true\n+}\n+\n # ------------------------------------------------------------------------------\n-# 2. Network Security Weakness: Overly Broad Administrative Ingress\n-# Misconfigurations:\n-#  - Port 22 (SSH) open to entire internet (0.0.0.0/0)\n+# 2. Network Security Hardened: Scoped Bastion Ingress\n+# Fixes Applied:\n+#  - Restrict port 22 (SSH) strictly to internal corporate VPN CIDR (10.10.4.0/24)\n+#  - No exposure to 0.0.0.0/0\n # ------------------------------------------------------------------------------\n resource \"aws_security_group\" \"bastion_ingress_sg\" {\n   name        = \"corp-bastion-sg\"\n-  description = \"Production bastion ingress security group\"\n+  description = \"Production bastion ingress security group - Hardened\"\n \n   ingress {\n-    description = \"Unrestricted administrative SSH access\"\n+    description = \"Restricted administrative SSH access via Corporate VPN\"\n     from_port   = 22\n     to_port     = 22\n     protocol    = \"tcp\"\n-    cidr_blocks = [\"0.0.0.0/0\"]\n+    cidr_blocks = [\"10.10.4.0/24\"]\n   }\n \n   egress {\n@@ -52,40 +80,46 @@\n }\n \n # ------------------------------------------------------------------------------\n-# 3. Identity & Access Weakness: Overly Permissive IAM Policy\n-# Misconfigurations:\n-#  - Wildcard Action \"*\" and Wildcard Resource \"*\" (Superuser Admin Access)\n-#  - Privilege escalation capabilities\n+# 3. Identity & Access Hardened: Scoped Least-Privilege IAM Policy\n+# Fixes Applied:\n+#  - Specific actions (s3:GetObject, s3:PutObject)\n+#  - Specific resource ARN (arn:aws:s3:::corp-financial-records-prod/*)\n+#  - No wildcard actions or admin privileges\n # ------------------------------------------------------------------------------\n resource \"aws_iam_policy\" \"developer_full_admin\" {\n-  name        = \"DeveloperElevatedAccessPolicy\"\n-  description = \"Excessive developer privileges\"\n+  name        = \"DeveloperScopedAccessPolicy\"\n+  description = \"Principle of least privilege application policy\"\n \n   policy = jsonencode({\n     Version = \"2012-10-17\"\n     Statement = [\n       {\n-        Sid      = \"AllowAllActionsAcrossAccount\"\n+        Sid      = \"AllowScopedStorageReadWrite\"\n         Effect   = \"Allow\"\n-        Action   = \"*\"\n-        Resource = \"*\"\n+        Action   = [\n+          \"s3:GetObject\",\n+          \"s3:PutObject\"\n+        ]\n+        Resource = \"arn:aws:s3:::corp-financial-records-prod/*\"\n       }\n     ]\n   })\n }\n \n # ------------------------------------------------------------------------------\n-# 4. Logging & Monitoring Weakness: Disabled CloudTrail & Missing CMK\n-# Misconfigurations:\n-#  - enable_logging = false\n-#  - Missing kms_key_id\n-#  - is_multi_region_trail = false\n+# 4. Logging & Monitoring Hardened: Fully Active Multi-Region KMS Trail\n+# Fixes Applied:\n+#  - enable_logging = true\n+#  - is_multi_region_trail = true\n+#  - kms_key_id configured\n+#  - Log file validation enabled\n # ------------------------------------------------------------------------------\n resource \"aws_cloudtrail\" \"core_audit_trail\" {\n   name                          = \"corp-main-audit-trail\"\n   s3_bucket_name                = \"corp-audit-logs-archive\"\n+  kms_key_id                    = \"arn:aws:kms:us-east-1:123456789012:key/12345678-1234-1234-1234-123456789abc\"\n   include_global_service_events = true\n-  is_multi_region_trail         = false\n-  enable_logging                = false\n-  enable_log_file_validation    = false\n+  is_multi_region_trail         = true\n+  enable_logging                = true\n+  enable_log_file_validation    = true\n }\n"
+    },
+    {
       "rule_id": "CS-TF-LOG-001",
       "rule_name": "CloudTrail Logging Disabled",
       "resource_address": "aws_cloudtrail.core_audit_trail",
@@ -763,7 +1285,8 @@
         "line_start": 18,
         "line_end": 27,
         "evidence": {
-          "acl": "public-read"
+          "acl": "public-read",
+          "bucket": "corp-financial-records-prod"
         },
         "evidence_text": "Direct S3 bucket acl attribute is set to 'public-read'.",
         "security_impact": "Unauthorized external users can list, read, or overwrite sensitive data stored within the S3 bucket.",

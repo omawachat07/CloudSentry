@@ -221,3 +221,96 @@ def test_cloudtrail_logging_disabled():
     assert "CS-TF-LOG-001" in rule_ids
     f = next(f for f in findings if f.rule_id == "CS-TF-LOG-001")
     assert f.severity == Severity.CRITICAL
+
+
+def test_s3_canned_acl_website_not_public():
+    """Confirms 'website' is not an AWS canned ACL and does not trigger S3PublicACLRule."""
+    engine = TerraformEngine()
+    hcl = """
+    resource "aws_s3_bucket" "b" {
+      bucket = "my-site"
+      acl    = "website"
+    }
+    """
+    findings = engine.analyze_content(hcl)
+    assert not any(f.rule_id == "CS-TF-S3-001" for f in findings)
+
+
+def test_s3_public_policy_positive():
+    engine = TerraformEngine()
+    hcl = """
+    resource "aws_s3_bucket_policy" "pub_policy" {
+      bucket = "public-data"
+      policy = jsonencode({
+        Version = "2012-10-17"
+        Statement = [
+          {
+            Effect    = "Allow"
+            Principal = "*"
+            Action    = "s3:GetObject"
+            Resource  = "arn:aws:s3:::public-data/*"
+          }
+        ]
+      })
+    }
+    """
+    findings = engine.analyze_content(hcl)
+    assert any(f.rule_id == "CS-TF-S3-005" for f in findings)
+    f = next(f for f in findings if f.rule_id == "CS-TF-S3-005")
+    assert f.severity == Severity.CRITICAL
+
+
+def test_network_all_traffic_positive():
+    engine = TerraformEngine()
+    hcl = """
+    resource "aws_security_group" "open_all" {
+      name = "all-open"
+      ingress {
+        from_port   = 0
+        to_port     = 0
+        protocol    = "-1"
+        cidr_blocks = ["0.0.0.0/0"]
+      }
+    }
+    """
+    findings = engine.analyze_content(hcl)
+    assert any(f.rule_id == "CS-TF-NET-003" for f in findings)
+
+
+def test_iam_privilege_escalation_positive():
+    engine = TerraformEngine()
+    hcl = """
+    resource "aws_iam_policy" "escalate" {
+      name = "escalation-policy"
+      policy = jsonencode({
+        Version = "2012-10-17"
+        Statement = [
+          {
+            Effect   = "Allow"
+            Action   = ["iam:CreateAccessKey"]
+            Resource = "arn:aws:iam::123456789012:user/*"
+          }
+        ]
+      })
+    }
+    """
+    findings = engine.analyze_content(hcl)
+    assert any(f.rule_id == "CS-TF-IAM-004" for f in findings)
+    f = next(f for f in findings if f.rule_id == "CS-TF-IAM-004")
+    assert "iam:CreateAccessKey" in f.evidence_text
+
+
+def test_cloudtrail_fully_hardened_negative():
+    engine = TerraformEngine()
+    hcl = """
+    resource "aws_cloudtrail" "compliant_trail" {
+      name                  = "secure-trail"
+      s3_bucket_name        = "secure-audit-logs"
+      kms_key_id            = "arn:aws:kms:us-east-1:123456789012:key/abc-123"
+      enable_logging        = true
+      is_multi_region_trail = true
+    }
+    """
+    findings = engine.analyze_content(hcl)
+    trail_findings = [f for f in findings if f.category.value == "LOGGING"]
+    assert len(trail_findings) == 0
