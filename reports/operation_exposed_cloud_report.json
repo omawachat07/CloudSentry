@@ -2,7 +2,7 @@
   "report_metadata": {
     "tool_name": "CloudSentry",
     "tool_version": "1.0.0",
-    "generated_at": "2026-10-31T11:59:17.323735+00:00",
+    "generated_at": "2026-10-31T12:04:36.676647+00:00",
     "scope": "Offline Static Infrastructure (HCL) & Audit Log (CloudTrail) Assessment",
     "custom_metadata": {
       "scenario": "Operation Exposed Cloud"
@@ -304,7 +304,7 @@
       "remediation": "Immediately restore restrictive bucket policy or ACL, re-enable S3 Block Public Access, and audit S3 access logs for unauthorized object downloads.",
       "confidence": "HIGH",
       "limitations": "Requires requestParameters or responseElements in CloudTrail event to inspect policy syntax.",
-      "created_at": "2026-10-31T11:59:17.289775Z"
+      "created_at": "2026-10-31T12:04:36.644208Z"
     },
     {
       "alert_id": "CS-CT-NET-001-1-c5a01bc1-1004-44bb-9004-abcdef000004",
@@ -325,7 +325,7 @@
       "remediation": "Revoke the unauthorized ingress rule via RevokeSecurityGroupIngress, and audit any instances attached to this security group.",
       "confidence": "HIGH",
       "limitations": "Analyzes requestParameters for ipPermissions structure standard in AWS EC2 API.",
-      "created_at": "2026-10-31T11:59:17.289801Z"
+      "created_at": "2026-10-31T12:04:36.644233Z"
     },
     {
       "alert_id": "CS-CT-SEQ-001-2-c5a01bc1-1005-44bb-9005-abcdef000005",
@@ -347,7 +347,7 @@
       "remediation": "1. Immediately revoke the newly created access key.\n2. Detach the administrative policy from the affected user.\n3. Quarantine the user session and initiate an incident response triage.",
       "confidence": "HIGH",
       "limitations": "Requires both events to share exact matching target identity and strictly occur within the configured 60-minute window. Does not trigger if either event is missing or identities conflict.",
-      "created_at": "2026-10-31T11:59:17.289887Z"
+      "created_at": "2026-10-31T12:04:36.644317Z"
     },
     {
       "alert_id": "CS-CT-IAM-001-1-c5a01bc1-1005-44bb-9005-abcdef000005",
@@ -369,7 +369,7 @@
       "remediation": "Review the target identity's operational need for elevated permissions, detach the administrative policy if unauthorized, and review recent activity for the principal.",
       "confidence": "HIGH",
       "limitations": "Flags AdministratorAccess attachments and policies with wildcard Statement Action/Resource.",
-      "created_at": "2026-10-31T11:59:17.289817Z"
+      "created_at": "2026-10-31T12:04:36.644249Z"
     },
     {
       "alert_id": "CS-CT-BASE-001-1-c5a01bc1-1007-44bb-9007-abcdef000007",
@@ -390,7 +390,7 @@
       "remediation": "Verify whether the unapproved region or sensitive call corresponds to an authorized operational change. Update the organization baseline or revoke unauthorized access.",
       "confidence": "HIGH",
       "limitations": "Deviations are indicators of anomaly, not definitive proof of malicious compromise. Baseline must be configured accurately to prevent false positives.",
-      "created_at": "2026-10-31T11:59:17.289917Z"
+      "created_at": "2026-10-31T12:04:36.644347Z"
     },
     {
       "alert_id": "CS-CT-IAM-002-1-c5a01bc1-1006-44bb-9006-abcdef000006",
@@ -411,7 +411,7 @@
       "remediation": "Verify with the user whether this access key was legitimately requested. If unrecognized, immediately deactivate and delete the access key in IAM.",
       "confidence": "HIGH",
       "limitations": "Access key creation is a standard administrative task; alert represents an observed indicator requiring contextual correlation.",
-      "created_at": "2026-10-31T11:59:17.289830Z"
+      "created_at": "2026-10-31T12:04:36.644262Z"
     }
   ],
   "correlated_findings": [
@@ -579,7 +579,7 @@
           "remediation": "Immediately restore restrictive bucket policy or ACL, re-enable S3 Block Public Access, and audit S3 access logs for unauthorized object downloads.",
           "confidence": "HIGH",
           "limitations": "Requires requestParameters or responseElements in CloudTrail event to inspect policy syntax.",
-          "created_at": "2026-10-31T11:59:17.289775Z"
+          "created_at": "2026-10-31T12:04:36.644208Z"
         }
       ],
       "supporting_events": [
@@ -714,7 +714,7 @@
           "remediation": "Immediately restore restrictive bucket policy or ACL, re-enable S3 Block Public Access, and audit S3 access logs for unauthorized object downloads.",
           "confidence": "HIGH",
           "limitations": "Requires requestParameters or responseElements in CloudTrail event to inspect policy syntax.",
-          "created_at": "2026-10-31T11:59:17.289775Z"
+          "created_at": "2026-10-31T12:04:36.644208Z"
         }
       ],
       "supporting_events": [
@@ -849,7 +849,7 @@
           "remediation": "Immediately restore restrictive bucket policy or ACL, re-enable S3 Block Public Access, and audit S3 access logs for unauthorized object downloads.",
           "confidence": "HIGH",
           "limitations": "Requires requestParameters or responseElements in CloudTrail event to inspect policy syntax.",
-          "created_at": "2026-10-31T11:59:17.289775Z"
+          "created_at": "2026-10-31T12:04:36.644208Z"
         }
       ],
       "supporting_events": [
@@ -1018,7 +1018,7 @@
           "remediation": "Immediately restore restrictive bucket policy or ACL, re-enable S3 Block Public Access, and audit S3 access logs for unauthorized object downloads.",
           "confidence": "HIGH",
           "limitations": "Requires requestParameters or responseElements in CloudTrail event to inspect policy syntax.",
-          "created_at": "2026-10-31T11:59:17.289775Z"
+          "created_at": "2026-10-31T12:04:36.644208Z"
         }
       ],
       "supporting_events": [
