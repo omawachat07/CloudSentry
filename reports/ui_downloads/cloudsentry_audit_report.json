@@ -1,0 +1,1497 @@
+{
+  "report_metadata": {
+    "tool_name": "CloudSentry",
+    "tool_version": "1.0.0",
+    "generated_at": "2026-10-31T12:38:22.961784+00:00",
+    "scope": "Offline Static Infrastructure (HCL) & Audit Log (CloudTrail) Assessment",
+    "custom_metadata": {
+      "session": "Interactive Analyst Session"
+    }
+  },
+  "summary": {
+    "terraform_findings_count": 9,
+    "terraform_severity_breakdown": {
+      "CRITICAL": 3,
+      "HIGH": 4,
+      "MEDIUM": 2
+    },
+    "cloudtrail_alerts_count": 6,
+    "cloudtrail_severity_breakdown": {
+      "CRITICAL": 3,
+      "HIGH": 2,
+      "MEDIUM": 1
+    },
+    "remediation_status_breakdown": {
+      "FIXED": 9
+    }
+  },
+  "terraform_findings": [
+    {
+      "rule_id": "CS-TF-NET-001",
+      "rule_name": "Security Group Ingress Exposes SSH (Port 22) to Internet",
+      "description": "Security group allows inbound traffic on port 22 from 0.0.0.0/0 or ::/0.",
+      "severity": "CRITICAL",
+      "category": "NETWORK",
+      "affected_resource": "aws_security_group.bastion_ingress_sg",
+      "resource_type": "aws_security_group",
+      "resource_name": "bastion_ingress_sg",
+      "source_file": "scenario_vulnerable.tf",
+      "resource_address": "aws_security_group.bastion_ingress_sg",
+      "line_start": 34,
+      "line_end": 52,
+      "evidence": {
+        "from_port": 22,
+        "to_port": 22,
+        "cidr_blocks": [
+          "0.0.0.0/0"
+        ]
+      },
+      "evidence_text": "Inbound rule opens port 22 (SSH) to public CIDR ['0.0.0.0/0'].",
+      "security_impact": "Directly exposes Linux administrative SSH interfaces to brute-force attacks, port scanners, and remote exploitation from any host on the internet.",
+      "recommended_remediation": "Restrict inbound SSH traffic to specific authorized corporate CIDR blocks, a VPN gateway, or replace direct SSH with AWS Systems Manager Session Manager.",
+      "references": [
+        "CIS AWS Foundations Benchmark v1.4.0 (5.2)",
+        "NIST 800-53 AC-17 Remote Access",
+        "MITRE ATT&CK T1021.004 Remote Services: SSH"
+      ],
+      "confidence": "HIGH",
+      "limitations": "Evaluates static HCL resource definitions.",
+      "status": "CONFIRMED"
+    },
+    {
+      "rule_id": "CS-TF-IAM-003",
+      "rule_name": "IAM Policy Grants Full Administrator Privileges",
+      "description": "IAM policy grants unrestricted '*' Action on '*' Resource with Effect 'Allow'.",
+      "severity": "CRITICAL",
+      "category": "IAM",
+      "affected_resource": "aws_iam_policy.developer_full_admin",
+      "resource_type": "aws_iam_policy",
+      "resource_name": "developer_full_admin",
+      "source_file": "scenario_vulnerable.tf",
+      "resource_address": "aws_iam_policy.developer_full_admin",
+      "line_start": 60,
+      "line_end": 75,
+      "evidence": {
+        "statement": {
+          "Sid": "AllowAllActionsAcrossAccount",
+          "Effect": "Allow",
+          "Action": "*",
+          "Resource": "*"
+        }
+      },
+      "evidence_text": "Statement grants Effect: Allow with Action: '*' and Resource: '*'.",
+      "security_impact": "Any principal with this policy attached obtains complete, unrestricted superuser control over the entire AWS account.",
+      "recommended_remediation": "Replace wildcard privileges with scoped actions adhering to the principle of least privilege.",
+      "references": [
+        "CIS AWS Foundations Benchmark v1.4.0 (1.16)",
+        "NIST 800-53 AC-6 Least Privilege",
+        "MITRE ATT&CK T1078 Valid Accounts"
+      ],
+      "confidence": "HIGH",
+      "limitations": "Evaluates static HCL resource definitions.",
+      "status": "CONFIRMED"
+    },
+    {
+      "rule_id": "CS-TF-LOG-001",
+      "rule_name": "CloudTrail Logging Disabled",
+      "description": "AWS CloudTrail resource has `enable_logging = false`, leaving the account unmonitored.",
+      "severity": "CRITICAL",
+      "category": "LOGGING",
+      "affected_resource": "aws_cloudtrail.core_audit_trail",
+      "resource_type": "aws_cloudtrail",
+      "resource_name": "core_audit_trail",
+      "source_file": "scenario_vulnerable.tf",
+      "resource_address": "aws_cloudtrail.core_audit_trail",
+      "line_start": 84,
+      "line_end": 91,
+      "evidence": {
+        "enable_logging": false
+      },
+      "evidence_text": "CloudTrail attribute 'enable_logging' is explicitly set to false.",
+      "security_impact": "Security teams will have zero audit visibility into AWS API calls, user actions, or potential security compromises.",
+      "recommended_remediation": "Set `enable_logging = true` on the `aws_cloudtrail` resource.",
+      "references": [
+        "CIS AWS Foundations Benchmark v1.4.0 (3.1)",
+        "NIST 800-53 AU-2 Event Logging",
+        "MITRE ATT&CK T1562.001 Impair Defenses: Disable Cloud Logs"
+      ],
+      "confidence": "HIGH",
+      "limitations": "Evaluates static HCL resource definitions.",
+      "status": "CONFIRMED"
+    },
+    {
+      "rule_id": "CS-TF-S3-001",
+      "rule_name": "S3 Bucket Has Public ACL",
+      "description": "S3 bucket is configured with a public-read or public-read-write ACL, exposing objects to the internet.",
+      "severity": "HIGH",
+      "category": "STORAGE",
+      "affected_resource": "aws_s3_bucket.financial_records",
+      "resource_type": "aws_s3_bucket",
+      "resource_name": "financial_records",
+      "source_file": "scenario_vulnerable.tf",
+      "resource_address": "aws_s3_bucket.financial_records",
+      "line_start": 18,
+      "line_end": 27,
+      "evidence": {
+        "acl": "public-read",
+        "bucket": "corp-financial-records-prod"
+      },
+      "evidence_text": "Direct S3 bucket acl attribute is set to 'public-read'.",
+      "security_impact": "Unauthorized external users can list, read, or overwrite sensitive data stored within the S3 bucket.",
+      "recommended_remediation": "Set `acl = \"private\"` or remove public ACL grants, and enable S3 Public Access Block.",
+      "references": [
+        "CIS AWS Foundations Benchmark v1.4.0 (2.1.5)",
+        "AWS Well-Architected Security Pillar - Data Protection",
+        "MITRE ATT&CK Cloud Matrix - T1530 Data from Cloud Storage Object"
+      ],
+      "confidence": "HIGH",
+      "limitations": "Evaluates static HCL resource definitions.",
+      "status": "CONFIRMED"
+    },
+    {
+      "rule_id": "CS-TF-S3-002",
+      "rule_name": "S3 Bucket Server-Side Encryption Missing or Disabled",
+      "description": "S3 bucket lacks default server-side encryption configuration (AES256 or AWS KMS).",
+      "severity": "HIGH",
+      "category": "STORAGE",
+      "affected_resource": "aws_s3_bucket.financial_records",
+      "resource_type": "aws_s3_bucket",
+      "resource_name": "financial_records",
+      "source_file": "scenario_vulnerable.tf",
+      "resource_address": "aws_s3_bucket.financial_records",
+      "line_start": 18,
+      "line_end": 27,
+      "evidence": {
+        "encryption_configured": false
+      },
+      "evidence_text": "No inline or associated aws_s3_bucket_server_side_encryption_configuration found.",
+      "security_impact": "Stored objects are not encrypted at rest. If storage media or snapshot backups are compromised, plaintext data may be exposed.",
+      "recommended_remediation": "Add an `aws_s3_bucket_server_side_encryption_configuration` resource or define `server_side_encryption_configuration` block with `apply_server_side_encryption_by_default`.",
+      "references": [
+        "CIS AWS Foundations Benchmark v1.4.0 (2.1.1)",
+        "NIST 800-53 SC-13 Cryptographic Protection"
+      ],
+      "confidence": "HIGH",
+      "limitations": "Evaluates static HCL resource definitions.",
+      "status": "CONFIRMED"
+    },
+    {
+      "rule_id": "CS-TF-S3-004",
+      "rule_name": "S3 Public Access Block Missing or Permissive",
+      "description": "S3 bucket lacks an associated `aws_s3_bucket_public_access_block` resource with all 4 protections enabled.",
+      "severity": "HIGH",
+      "category": "STORAGE",
+      "affected_resource": "aws_s3_bucket.financial_records",
+      "resource_type": "aws_s3_bucket",
+      "resource_name": "financial_records",
+      "source_file": "scenario_vulnerable.tf",
+      "resource_address": "aws_s3_bucket.financial_records",
+      "line_start": 18,
+      "line_end": 27,
+      "evidence": {
+        "public_access_block_found": false
+      },
+      "evidence_text": "No associated aws_s3_bucket_public_access_block found for bucket.",
+      "security_impact": "Without public access blocks, future policy or ACL changes can inadvertently expose the bucket publicly.",
+      "recommended_remediation": "Create an `aws_s3_bucket_public_access_block` resource setting `block_public_acls = true`, `block_public_policy = true`, `ignore_public_acls = true`, and `restrict_public_buckets = true`.",
+      "references": [
+        "CIS AWS Foundations Benchmark v1.4.0 (2.1.5)",
+        "AWS Well-Architected Framework Security Pillar"
+      ],
+      "confidence": "HIGH",
+      "limitations": "Evaluates static HCL resource definitions.",
+      "status": "CONFIRMED"
+    },
+    {
+      "rule_id": "CS-TF-LOG-003",
+      "rule_name": "CloudTrail Multi-Region Logging Disabled",
+      "description": "CloudTrail is restricted to a single region, allowing unmonitored activity in other regions.",
+      "severity": "HIGH",
+      "category": "LOGGING",
+      "affected_resource": "aws_cloudtrail.core_audit_trail",
+      "resource_type": "aws_cloudtrail",
+      "resource_name": "core_audit_trail",
+      "source_file": "scenario_vulnerable.tf",
+      "resource_address": "aws_cloudtrail.core_audit_trail",
+      "line_start": 84,
+      "line_end": 91,
+      "evidence": {
+        "is_multi_region_trail": false
+      },
+      "evidence_text": "CloudTrail attribute 'is_multi_region_trail' is set to false.",
+      "security_impact": "Attackers can operate undetected in non-default AWS regions where logging is inactive.",
+      "recommended_remediation": "Set `is_multi_region_trail = true` on the `aws_cloudtrail` resource.",
+      "references": [
+        "CIS AWS Foundations Benchmark v1.4.0 (3.1)",
+        "NIST 800-53 AU-3 Content of Audit Records"
+      ],
+      "confidence": "HIGH",
+      "limitations": "Evaluates static HCL resource definitions.",
+      "status": "CONFIRMED"
+    },
+    {
+      "rule_id": "CS-TF-S3-003",
+      "rule_name": "S3 Bucket Versioning Disabled or Missing",
+      "description": "S3 bucket does not have object versioning enabled, risking accidental deletion or tampering.",
+      "severity": "MEDIUM",
+      "category": "STORAGE",
+      "affected_resource": "aws_s3_bucket.financial_records",
+      "resource_type": "aws_s3_bucket",
+      "resource_name": "financial_records",
+      "source_file": "scenario_vulnerable.tf",
+      "resource_address": "aws_s3_bucket.financial_records",
+      "line_start": 18,
+      "line_end": 27,
+      "evidence": {
+        "versioning_enabled": false
+      },
+      "evidence_text": "S3 bucket does not have versioning enabled inline or via aws_s3_bucket_versioning.",
+      "security_impact": "Lack of versioning impairs recovery from accidental object deletion or ransomware overwriting.",
+      "recommended_remediation": "Enable versioning via `aws_s3_bucket_versioning` resource with `status = \"Enabled\"` or inline `versioning { enabled = true }`.",
+      "references": [
+        "AWS S3 Best Practices - Versioning",
+        "CIS AWS Foundations Benchmark v1.4.0 (2.1.3)"
+      ],
+      "confidence": "HIGH",
+      "limitations": "Evaluates static HCL resource definitions.",
+      "status": "CONFIRMED"
+    },
+    {
+      "rule_id": "CS-TF-LOG-002",
+      "rule_name": "CloudTrail Log Files Not Encrypted with KMS CMK",
+      "description": "CloudTrail trail does not specify `kms_key_id`, relying only on default S3 server encryption.",
+      "severity": "MEDIUM",
+      "category": "LOGGING",
+      "affected_resource": "aws_cloudtrail.core_audit_trail",
+      "resource_type": "aws_cloudtrail",
+      "resource_name": "core_audit_trail",
+      "source_file": "scenario_vulnerable.tf",
+      "resource_address": "aws_cloudtrail.core_audit_trail",
+      "line_start": 84,
+      "line_end": 91,
+      "evidence": {
+        "kms_key_id": null
+      },
+      "evidence_text": "CloudTrail resource is missing 'kms_key_id' parameter.",
+      "security_impact": "Without KMS CMK encryption, dual-layer access control and key rotation policies cannot be enforced on audit logs.",
+      "recommended_remediation": "Configure `kms_key_id` referencing a KMS Customer Managed Key on the `aws_cloudtrail` resource.",
+      "references": [
+        "CIS AWS Foundations Benchmark v1.4.0 (3.7)",
+        "NIST 800-53 SC-13 Cryptographic Protection"
+      ],
+      "confidence": "HIGH",
+      "limitations": "Evaluates static HCL resource definitions.",
+      "status": "CONFIRMED"
+    }
+  ],
+  "cloudtrail_alerts": [
+    {
+      "alert_id": "CS-CT-S3-001-1-c5a01bc1-1003-44bb-9003-abcdef000003",
+      "rule_id": "CS-CT-S3-001",
+      "rule_name": "S3 Storage Public Exposure Modification",
+      "severity": "CRITICAL",
+      "alert_type": "CONFIRMED_EXPOSURE",
+      "title": "Public S3 Bucket Policy Applied to 'corp-financial-records-prod'",
+      "explanation": "Principal 'contractor-dev' executed PutBucketPolicy on bucket 'corp-financial-records-prod' granting unrestricted access to Principal '*'.",
+      "supporting_event_ids": [
+        "c5a01bc1-1003-44bb-9003-abcdef000003"
+      ],
+      "affected_resources": [
+        "corp-financial-records-prod"
+      ],
+      "mitre_technique": "T1530: Data from Cloud Storage Object",
+      "mitre_tactic": "Exfiltration / Initial Access",
+      "remediation": "Immediately restore restrictive bucket policy or ACL, re-enable S3 Block Public Access, and audit S3 access logs for unauthorized object downloads.",
+      "confidence": "HIGH",
+      "limitations": "Requires requestParameters or responseElements in CloudTrail event to inspect policy syntax.",
+      "created_at": "2026-10-31T12:38:07.360439Z"
+    },
+    {
+      "alert_id": "CS-CT-NET-001-1-c5a01bc1-1004-44bb-9004-abcdef000004",
+      "rule_id": "CS-CT-NET-001",
+      "rule_name": "Security Group Ingress Opened to Internet",
+      "severity": "CRITICAL",
+      "alert_type": "CONFIRMED_EXPOSURE",
+      "title": "Security Group 'sg-0a89b76c12345678a' Opened to 0.0.0.0/0",
+      "explanation": "Principal 'contractor-dev' authorized inbound ingress on security group 'sg-0a89b76c12345678a' exposing: Port 22 (SSH) [22-22] to the public internet.",
+      "supporting_event_ids": [
+        "c5a01bc1-1004-44bb-9004-abcdef000004"
+      ],
+      "affected_resources": [
+        "sg-0a89b76c12345678a"
+      ],
+      "mitre_technique": "T1562.007: Impair Defenses: Disable Cloud Security Tools",
+      "mitre_tactic": "Persistence / Defense Evasion",
+      "remediation": "Revoke the unauthorized ingress rule via RevokeSecurityGroupIngress, and audit any instances attached to this security group.",
+      "confidence": "HIGH",
+      "limitations": "Analyzes requestParameters for ipPermissions structure standard in AWS EC2 API.",
+      "created_at": "2026-10-31T12:38:07.360465Z"
+    },
+    {
+      "alert_id": "CS-CT-SEQ-001-2-c5a01bc1-1005-44bb-9005-abcdef000005",
+      "rule_id": "CS-CT-SEQ-001",
+      "rule_name": "High-Risk Sequence: IAM Policy Elevation Followed by Access Key Creation",
+      "severity": "CRITICAL",
+      "alert_type": "CONFIRMED_EXPOSURE",
+      "title": "Privilege Escalation & Persistence Sequence on User 'contractor-dev'",
+      "explanation": "Step 1: Principal 'contractor-dev' executed AttachUserPolicy elevating permissions for 'contractor-dev' at 2026-10-31 14:32:10 UTC.\nStep 2: Access key generated for 'contractor-dev' 11.8 minutes later at 2026-10-31 14:44:00 UTC.\nThis strongly indicates intentional lateral persistence following privilege escalation.",
+      "supporting_event_ids": [
+        "c5a01bc1-1005-44bb-9005-abcdef000005",
+        "c5a01bc1-1006-44bb-9006-abcdef000006"
+      ],
+      "affected_resources": [
+        "contractor-dev"
+      ],
+      "mitre_technique": "T1098 / T1078.004: Account Manipulation with Valid Cloud Credentials",
+      "mitre_tactic": "Privilege Escalation & Persistence",
+      "remediation": "1. Immediately revoke the newly created access key.\n2. Detach the administrative policy from the affected user.\n3. Quarantine the user session and initiate an incident response triage.",
+      "confidence": "HIGH",
+      "limitations": "Requires both events to share exact matching target identity and strictly occur within the configured 60-minute window. Does not trigger if either event is missing or identities conflict.",
+      "created_at": "2026-10-31T12:38:07.360557Z"
+    },
+    {
+      "alert_id": "CS-CT-IAM-001-1-c5a01bc1-1005-44bb-9005-abcdef000005",
+      "rule_id": "CS-CT-IAM-001",
+      "rule_name": "IAM Policy Modification Granting Broad Permissions",
+      "severity": "HIGH",
+      "alert_type": "SUSPICIOUS_ACTIVITY",
+      "title": "High-Privilege Policy Attached to 'contractor-dev'",
+      "explanation": "Principal 'contractor-dev' attached privileged policy 'arn:aws:iam::aws:policy/AdministratorAccess' to 'contractor-dev'.",
+      "supporting_event_ids": [
+        "c5a01bc1-1005-44bb-9005-abcdef000005"
+      ],
+      "affected_resources": [
+        "contractor-dev",
+        "arn:aws:iam::aws:policy/AdministratorAccess"
+      ],
+      "mitre_technique": "T1098: Account Manipulation",
+      "mitre_tactic": "Persistence / Privilege Escalation",
+      "remediation": "Review the target identity's operational need for elevated permissions, detach the administrative policy if unauthorized, and review recent activity for the principal.",
+      "confidence": "HIGH",
+      "limitations": "Flags AdministratorAccess attachments and policies with wildcard Statement Action/Resource.",
+      "created_at": "2026-10-31T12:38:07.360482Z"
+    },
+    {
+      "alert_id": "CS-CT-BASE-001-1-c5a01bc1-1007-44bb-9007-abcdef000007",
+      "rule_id": "CS-CT-BASE-001",
+      "rule_name": "Activity Outside Documented Baseline",
+      "severity": "HIGH",
+      "alert_type": "BASELINE_DEVIATION",
+      "title": "Baseline Deviation: StopLogging by 'contractor-dev'",
+      "explanation": "Audit event deviated from baseline configuration:\n- Action 'StopLogging' is a high-risk security impairment action\n(Event occurred at 2026-10-31 14:55:00 UTC from IP 203.0.113.195)",
+      "supporting_event_ids": [
+        "c5a01bc1-1007-44bb-9007-abcdef000007"
+      ],
+      "affected_resources": [
+        "cloudtrail.amazonaws.com"
+      ],
+      "mitre_technique": "T1562 / T1078: Impair Defenses / Valid Accounts",
+      "mitre_tactic": "Defense Evasion / Initial Access",
+      "remediation": "Verify whether the unapproved region or sensitive call corresponds to an authorized operational change. Update the organization baseline or revoke unauthorized access.",
+      "confidence": "HIGH",
+      "limitations": "Deviations are indicators of anomaly, not definitive proof of malicious compromise. Baseline must be configured accurately to prevent false positives.",
+      "created_at": "2026-10-31T12:38:07.360591Z"
+    },
+    {
+      "alert_id": "CS-CT-IAM-002-1-c5a01bc1-1006-44bb-9006-abcdef000006",
+      "rule_id": "CS-CT-IAM-002",
+      "rule_name": "IAM Access Key Created",
+      "severity": "MEDIUM",
+      "alert_type": "SUSPICIOUS_ACTIVITY",
+      "title": "Access Key Generated for 'contractor-dev'",
+      "explanation": "Principal 'contractor-dev' generated a new IAM access key for 'contractor-dev'.",
+      "supporting_event_ids": [
+        "c5a01bc1-1006-44bb-9006-abcdef000006"
+      ],
+      "affected_resources": [
+        "contractor-dev"
+      ],
+      "mitre_technique": "T1098.001: Additional Cloud Credentials",
+      "mitre_tactic": "Persistence",
+      "remediation": "Verify with the user whether this access key was legitimately requested. If unrecognized, immediately deactivate and delete the access key in IAM.",
+      "confidence": "HIGH",
+      "limitations": "Access key creation is a standard administrative task; alert represents an observed indicator requiring contextual correlation.",
+      "created_at": "2026-10-31T12:38:07.360498Z"
+    }
+  ],
+  "correlated_findings": [
+    {
+      "terraform_finding": {
+        "rule_id": "CS-TF-NET-001",
+        "rule_name": "Security Group Ingress Exposes SSH (Port 22) to Internet",
+        "description": "Security group allows inbound traffic on port 22 from 0.0.0.0/0 or ::/0.",
+        "severity": "CRITICAL",
+        "category": "NETWORK",
+        "affected_resource": "aws_security_group.bastion_ingress_sg",
+        "resource_type": "aws_security_group",
+        "resource_name": "bastion_ingress_sg",
+        "source_file": "scenario_vulnerable.tf",
+        "resource_address": "aws_security_group.bastion_ingress_sg",
+        "line_start": 34,
+        "line_end": 52,
+        "evidence": {
+          "from_port": 22,
+          "to_port": 22,
+          "cidr_blocks": [
+            "0.0.0.0/0"
+          ]
+        },
+        "evidence_text": "Inbound rule opens port 22 (SSH) to public CIDR ['0.0.0.0/0'].",
+        "security_impact": "Directly exposes Linux administrative SSH interfaces to brute-force attacks, port scanners, and remote exploitation from any host on the internet.",
+        "recommended_remediation": "Restrict inbound SSH traffic to specific authorized corporate CIDR blocks, a VPN gateway, or replace direct SSH with AWS Systems Manager Session Manager.",
+        "references": [
+          "CIS AWS Foundations Benchmark v1.4.0 (5.2)",
+          "NIST 800-53 AC-17 Remote Access",
+          "MITRE ATT&CK T1021.004 Remote Services: SSH"
+        ],
+        "confidence": "HIGH",
+        "limitations": "Evaluates static HCL resource definitions.",
+        "status": "CONFIRMED"
+      },
+      "cloudtrail_alerts": [],
+      "supporting_events": [],
+      "correlation_type": "NONE",
+      "correlation_explanation": "No runtime audit events were observed in the provided log sample for resource 'bastion_ingress_sg'. Finding is preventative-only.",
+      "confidence": "MEDIUM"
+    },
+    {
+      "terraform_finding": {
+        "rule_id": "CS-TF-IAM-003",
+        "rule_name": "IAM Policy Grants Full Administrator Privileges",
+        "description": "IAM policy grants unrestricted '*' Action on '*' Resource with Effect 'Allow'.",
+        "severity": "CRITICAL",
+        "category": "IAM",
+        "affected_resource": "aws_iam_policy.developer_full_admin",
+        "resource_type": "aws_iam_policy",
+        "resource_name": "developer_full_admin",
+        "source_file": "scenario_vulnerable.tf",
+        "resource_address": "aws_iam_policy.developer_full_admin",
+        "line_start": 60,
+        "line_end": 75,
+        "evidence": {
+          "statement": {
+            "Sid": "AllowAllActionsAcrossAccount",
+            "Effect": "Allow",
+            "Action": "*",
+            "Resource": "*"
+          }
+        },
+        "evidence_text": "Statement grants Effect: Allow with Action: '*' and Resource: '*'.",
+        "security_impact": "Any principal with this policy attached obtains complete, unrestricted superuser control over the entire AWS account.",
+        "recommended_remediation": "Replace wildcard privileges with scoped actions adhering to the principle of least privilege.",
+        "references": [
+          "CIS AWS Foundations Benchmark v1.4.0 (1.16)",
+          "NIST 800-53 AC-6 Least Privilege",
+          "MITRE ATT&CK T1078 Valid Accounts"
+        ],
+        "confidence": "HIGH",
+        "limitations": "Evaluates static HCL resource definitions.",
+        "status": "CONFIRMED"
+      },
+      "cloudtrail_alerts": [],
+      "supporting_events": [],
+      "correlation_type": "NONE",
+      "correlation_explanation": "No runtime audit events were observed in the provided log sample for resource 'developer_full_admin'. Finding is preventative-only.",
+      "confidence": "MEDIUM"
+    },
+    {
+      "terraform_finding": {
+        "rule_id": "CS-TF-LOG-001",
+        "rule_name": "CloudTrail Logging Disabled",
+        "description": "AWS CloudTrail resource has `enable_logging = false`, leaving the account unmonitored.",
+        "severity": "CRITICAL",
+        "category": "LOGGING",
+        "affected_resource": "aws_cloudtrail.core_audit_trail",
+        "resource_type": "aws_cloudtrail",
+        "resource_name": "core_audit_trail",
+        "source_file": "scenario_vulnerable.tf",
+        "resource_address": "aws_cloudtrail.core_audit_trail",
+        "line_start": 84,
+        "line_end": 91,
+        "evidence": {
+          "enable_logging": false
+        },
+        "evidence_text": "CloudTrail attribute 'enable_logging' is explicitly set to false.",
+        "security_impact": "Security teams will have zero audit visibility into AWS API calls, user actions, or potential security compromises.",
+        "recommended_remediation": "Set `enable_logging = true` on the `aws_cloudtrail` resource.",
+        "references": [
+          "CIS AWS Foundations Benchmark v1.4.0 (3.1)",
+          "NIST 800-53 AU-2 Event Logging",
+          "MITRE ATT&CK T1562.001 Impair Defenses: Disable Cloud Logs"
+        ],
+        "confidence": "HIGH",
+        "limitations": "Evaluates static HCL resource definitions.",
+        "status": "CONFIRMED"
+      },
+      "cloudtrail_alerts": [],
+      "supporting_events": [],
+      "correlation_type": "NONE",
+      "correlation_explanation": "No runtime audit events were observed in the provided log sample for resource 'core_audit_trail'. Finding is preventative-only.",
+      "confidence": "MEDIUM"
+    },
+    {
+      "terraform_finding": {
+        "rule_id": "CS-TF-S3-001",
+        "rule_name": "S3 Bucket Has Public ACL",
+        "description": "S3 bucket is configured with a public-read or public-read-write ACL, exposing objects to the internet.",
+        "severity": "HIGH",
+        "category": "STORAGE",
+        "affected_resource": "aws_s3_bucket.financial_records",
+        "resource_type": "aws_s3_bucket",
+        "resource_name": "financial_records",
+        "source_file": "scenario_vulnerable.tf",
+        "resource_address": "aws_s3_bucket.financial_records",
+        "line_start": 18,
+        "line_end": 27,
+        "evidence": {
+          "acl": "public-read",
+          "bucket": "corp-financial-records-prod"
+        },
+        "evidence_text": "Direct S3 bucket acl attribute is set to 'public-read'.",
+        "security_impact": "Unauthorized external users can list, read, or overwrite sensitive data stored within the S3 bucket.",
+        "recommended_remediation": "Set `acl = \"private\"` or remove public ACL grants, and enable S3 Public Access Block.",
+        "references": [
+          "CIS AWS Foundations Benchmark v1.4.0 (2.1.5)",
+          "AWS Well-Architected Security Pillar - Data Protection",
+          "MITRE ATT&CK Cloud Matrix - T1530 Data from Cloud Storage Object"
+        ],
+        "confidence": "HIGH",
+        "limitations": "Evaluates static HCL resource definitions.",
+        "status": "CONFIRMED"
+      },
+      "cloudtrail_alerts": [
+        {
+          "alert_id": "CS-CT-S3-001-1-c5a01bc1-1003-44bb-9003-abcdef000003",
+          "rule_id": "CS-CT-S3-001",
+          "rule_name": "S3 Storage Public Exposure Modification",
+          "severity": "CRITICAL",
+          "alert_type": "CONFIRMED_EXPOSURE",
+          "title": "Public S3 Bucket Policy Applied to 'corp-financial-records-prod'",
+          "explanation": "Principal 'contractor-dev' executed PutBucketPolicy on bucket 'corp-financial-records-prod' granting unrestricted access to Principal '*'.",
+          "supporting_event_ids": [
+            "c5a01bc1-1003-44bb-9003-abcdef000003"
+          ],
+          "affected_resources": [
+            "corp-financial-records-prod"
+          ],
+          "mitre_technique": "T1530: Data from Cloud Storage Object",
+          "mitre_tactic": "Exfiltration / Initial Access",
+          "remediation": "Immediately restore restrictive bucket policy or ACL, re-enable S3 Block Public Access, and audit S3 access logs for unauthorized object downloads.",
+          "confidence": "HIGH",
+          "limitations": "Requires requestParameters or responseElements in CloudTrail event to inspect policy syntax.",
+          "created_at": "2026-10-31T12:38:07.360439Z"
+        }
+      ],
+      "supporting_events": [
+        {
+          "event_id": "c5a01bc1-1003-44bb-9003-abcdef000003",
+          "event_time": "2026-10-31T14:15:30Z",
+          "event_source": "s3.amazonaws.com",
+          "event_name": "PutBucketPolicy",
+          "aws_region": "us-east-1",
+          "source_ip_address": "203.0.113.195",
+          "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+          "user_identity": {
+            "type": "IAMUser",
+            "principalId": "AIDAJINTRUDER9999999",
+            "arn": "arn:aws:iam::123456789012:user/contractor-dev",
+            "accountId": "123456789012",
+            "userName": "contractor-dev"
+          },
+          "principal_id": "AIDAJINTRUDER9999999",
+          "arn": "arn:aws:iam::123456789012:user/contractor-dev",
+          "account_id": "123456789012",
+          "user_name": "contractor-dev",
+          "request_parameters": {
+            "bucketName": "corp-financial-records-prod",
+            "bucketPolicy": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Sid": "PublicExposedReadAccess",
+                  "Effect": "Allow",
+                  "Principal": "*",
+                  "Action": "s3:GetObject",
+                  "Resource": "arn:aws:s3:::corp-financial-records-prod/*"
+                }
+              ]
+            }
+          },
+          "response_elements": null,
+          "resources": [],
+          "error_code": null,
+          "error_message": null,
+          "read_only": false,
+          "file_order_index": 2,
+          "raw_json": {
+            "eventVersion": "1.08",
+            "userIdentity": {
+              "type": "IAMUser",
+              "principalId": "AIDAJINTRUDER9999999",
+              "arn": "arn:aws:iam::123456789012:user/contractor-dev",
+              "accountId": "123456789012",
+              "userName": "contractor-dev"
+            },
+            "eventTime": "2026-10-31T14:15:30Z",
+            "eventSource": "s3.amazonaws.com",
+            "eventName": "PutBucketPolicy",
+            "awsRegion": "us-east-1",
+            "sourceIPAddress": "203.0.113.195",
+            "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+            "requestParameters": {
+              "bucketName": "corp-financial-records-prod",
+              "bucketPolicy": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Sid": "PublicExposedReadAccess",
+                    "Effect": "Allow",
+                    "Principal": "*",
+                    "Action": "s3:GetObject",
+                    "Resource": "arn:aws:s3:::corp-financial-records-prod/*"
+                  }
+                ]
+              }
+            },
+            "responseElements": null,
+            "eventID": "c5a01bc1-1003-44bb-9003-abcdef000003",
+            "readOnly": false,
+            "eventType": "AwsApiCall",
+            "managementEvent": true,
+            "recipientAccountId": "123456789012"
+          }
+        }
+      ],
+      "correlation_type": "CONFIRMED_RESOURCE_MATCH",
+      "correlation_explanation": "Strong correlation: The static misconfiguration in aws_s3_bucket.financial_records is directly backed by 1 active CloudTrail detection(s): 'Public S3 Bucket Policy Applied to 'corp-financial-records-prod''.",
+      "confidence": "HIGH"
+    },
+    {
+      "terraform_finding": {
+        "rule_id": "CS-TF-S3-002",
+        "rule_name": "S3 Bucket Server-Side Encryption Missing or Disabled",
+        "description": "S3 bucket lacks default server-side encryption configuration (AES256 or AWS KMS).",
+        "severity": "HIGH",
+        "category": "STORAGE",
+        "affected_resource": "aws_s3_bucket.financial_records",
+        "resource_type": "aws_s3_bucket",
+        "resource_name": "financial_records",
+        "source_file": "scenario_vulnerable.tf",
+        "resource_address": "aws_s3_bucket.financial_records",
+        "line_start": 18,
+        "line_end": 27,
+        "evidence": {
+          "encryption_configured": false
+        },
+        "evidence_text": "No inline or associated aws_s3_bucket_server_side_encryption_configuration found.",
+        "security_impact": "Stored objects are not encrypted at rest. If storage media or snapshot backups are compromised, plaintext data may be exposed.",
+        "recommended_remediation": "Add an `aws_s3_bucket_server_side_encryption_configuration` resource or define `server_side_encryption_configuration` block with `apply_server_side_encryption_by_default`.",
+        "references": [
+          "CIS AWS Foundations Benchmark v1.4.0 (2.1.1)",
+          "NIST 800-53 SC-13 Cryptographic Protection"
+        ],
+        "confidence": "HIGH",
+        "limitations": "Evaluates static HCL resource definitions.",
+        "status": "CONFIRMED"
+      },
+      "cloudtrail_alerts": [
+        {
+          "alert_id": "CS-CT-S3-001-1-c5a01bc1-1003-44bb-9003-abcdef000003",
+          "rule_id": "CS-CT-S3-001",
+          "rule_name": "S3 Storage Public Exposure Modification",
+          "severity": "CRITICAL",
+          "alert_type": "CONFIRMED_EXPOSURE",
+          "title": "Public S3 Bucket Policy Applied to 'corp-financial-records-prod'",
+          "explanation": "Principal 'contractor-dev' executed PutBucketPolicy on bucket 'corp-financial-records-prod' granting unrestricted access to Principal '*'.",
+          "supporting_event_ids": [
+            "c5a01bc1-1003-44bb-9003-abcdef000003"
+          ],
+          "affected_resources": [
+            "corp-financial-records-prod"
+          ],
+          "mitre_technique": "T1530: Data from Cloud Storage Object",
+          "mitre_tactic": "Exfiltration / Initial Access",
+          "remediation": "Immediately restore restrictive bucket policy or ACL, re-enable S3 Block Public Access, and audit S3 access logs for unauthorized object downloads.",
+          "confidence": "HIGH",
+          "limitations": "Requires requestParameters or responseElements in CloudTrail event to inspect policy syntax.",
+          "created_at": "2026-10-31T12:38:07.360439Z"
+        }
+      ],
+      "supporting_events": [
+        {
+          "event_id": "c5a01bc1-1003-44bb-9003-abcdef000003",
+          "event_time": "2026-10-31T14:15:30Z",
+          "event_source": "s3.amazonaws.com",
+          "event_name": "PutBucketPolicy",
+          "aws_region": "us-east-1",
+          "source_ip_address": "203.0.113.195",
+          "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+          "user_identity": {
+            "type": "IAMUser",
+            "principalId": "AIDAJINTRUDER9999999",
+            "arn": "arn:aws:iam::123456789012:user/contractor-dev",
+            "accountId": "123456789012",
+            "userName": "contractor-dev"
+          },
+          "principal_id": "AIDAJINTRUDER9999999",
+          "arn": "arn:aws:iam::123456789012:user/contractor-dev",
+          "account_id": "123456789012",
+          "user_name": "contractor-dev",
+          "request_parameters": {
+            "bucketName": "corp-financial-records-prod",
+            "bucketPolicy": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Sid": "PublicExposedReadAccess",
+                  "Effect": "Allow",
+                  "Principal": "*",
+                  "Action": "s3:GetObject",
+                  "Resource": "arn:aws:s3:::corp-financial-records-prod/*"
+                }
+              ]
+            }
+          },
+          "response_elements": null,
+          "resources": [],
+          "error_code": null,
+          "error_message": null,
+          "read_only": false,
+          "file_order_index": 2,
+          "raw_json": {
+            "eventVersion": "1.08",
+            "userIdentity": {
+              "type": "IAMUser",
+              "principalId": "AIDAJINTRUDER9999999",
+              "arn": "arn:aws:iam::123456789012:user/contractor-dev",
+              "accountId": "123456789012",
+              "userName": "contractor-dev"
+            },
+            "eventTime": "2026-10-31T14:15:30Z",
+            "eventSource": "s3.amazonaws.com",
+            "eventName": "PutBucketPolicy",
+            "awsRegion": "us-east-1",
+            "sourceIPAddress": "203.0.113.195",
+            "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+            "requestParameters": {
+              "bucketName": "corp-financial-records-prod",
+              "bucketPolicy": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Sid": "PublicExposedReadAccess",
+                    "Effect": "Allow",
+                    "Principal": "*",
+                    "Action": "s3:GetObject",
+                    "Resource": "arn:aws:s3:::corp-financial-records-prod/*"
+                  }
+                ]
+              }
+            },
+            "responseElements": null,
+            "eventID": "c5a01bc1-1003-44bb-9003-abcdef000003",
+            "readOnly": false,
+            "eventType": "AwsApiCall",
+            "managementEvent": true,
+            "recipientAccountId": "123456789012"
+          }
+        }
+      ],
+      "correlation_type": "CONFIRMED_RESOURCE_MATCH",
+      "correlation_explanation": "Strong correlation: The static misconfiguration in aws_s3_bucket.financial_records is directly backed by 1 active CloudTrail detection(s): 'Public S3 Bucket Policy Applied to 'corp-financial-records-prod''.",
+      "confidence": "HIGH"
+    },
+    {
+      "terraform_finding": {
+        "rule_id": "CS-TF-S3-004",
+        "rule_name": "S3 Public Access Block Missing or Permissive",
+        "description": "S3 bucket lacks an associated `aws_s3_bucket_public_access_block` resource with all 4 protections enabled.",
+        "severity": "HIGH",
+        "category": "STORAGE",
+        "affected_resource": "aws_s3_bucket.financial_records",
+        "resource_type": "aws_s3_bucket",
+        "resource_name": "financial_records",
+        "source_file": "scenario_vulnerable.tf",
+        "resource_address": "aws_s3_bucket.financial_records",
+        "line_start": 18,
+        "line_end": 27,
+        "evidence": {
+          "public_access_block_found": false
+        },
+        "evidence_text": "No associated aws_s3_bucket_public_access_block found for bucket.",
+        "security_impact": "Without public access blocks, future policy or ACL changes can inadvertently expose the bucket publicly.",
+        "recommended_remediation": "Create an `aws_s3_bucket_public_access_block` resource setting `block_public_acls = true`, `block_public_policy = true`, `ignore_public_acls = true`, and `restrict_public_buckets = true`.",
+        "references": [
+          "CIS AWS Foundations Benchmark v1.4.0 (2.1.5)",
+          "AWS Well-Architected Framework Security Pillar"
+        ],
+        "confidence": "HIGH",
+        "limitations": "Evaluates static HCL resource definitions.",
+        "status": "CONFIRMED"
+      },
+      "cloudtrail_alerts": [
+        {
+          "alert_id": "CS-CT-S3-001-1-c5a01bc1-1003-44bb-9003-abcdef000003",
+          "rule_id": "CS-CT-S3-001",
+          "rule_name": "S3 Storage Public Exposure Modification",
+          "severity": "CRITICAL",
+          "alert_type": "CONFIRMED_EXPOSURE",
+          "title": "Public S3 Bucket Policy Applied to 'corp-financial-records-prod'",
+          "explanation": "Principal 'contractor-dev' executed PutBucketPolicy on bucket 'corp-financial-records-prod' granting unrestricted access to Principal '*'.",
+          "supporting_event_ids": [
+            "c5a01bc1-1003-44bb-9003-abcdef000003"
+          ],
+          "affected_resources": [
+            "corp-financial-records-prod"
+          ],
+          "mitre_technique": "T1530: Data from Cloud Storage Object",
+          "mitre_tactic": "Exfiltration / Initial Access",
+          "remediation": "Immediately restore restrictive bucket policy or ACL, re-enable S3 Block Public Access, and audit S3 access logs for unauthorized object downloads.",
+          "confidence": "HIGH",
+          "limitations": "Requires requestParameters or responseElements in CloudTrail event to inspect policy syntax.",
+          "created_at": "2026-10-31T12:38:07.360439Z"
+        }
+      ],
+      "supporting_events": [
+        {
+          "event_id": "c5a01bc1-1003-44bb-9003-abcdef000003",
+          "event_time": "2026-10-31T14:15:30Z",
+          "event_source": "s3.amazonaws.com",
+          "event_name": "PutBucketPolicy",
+          "aws_region": "us-east-1",
+          "source_ip_address": "203.0.113.195",
+          "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+          "user_identity": {
+            "type": "IAMUser",
+            "principalId": "AIDAJINTRUDER9999999",
+            "arn": "arn:aws:iam::123456789012:user/contractor-dev",
+            "accountId": "123456789012",
+            "userName": "contractor-dev"
+          },
+          "principal_id": "AIDAJINTRUDER9999999",
+          "arn": "arn:aws:iam::123456789012:user/contractor-dev",
+          "account_id": "123456789012",
+          "user_name": "contractor-dev",
+          "request_parameters": {
+            "bucketName": "corp-financial-records-prod",
+            "bucketPolicy": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Sid": "PublicExposedReadAccess",
+                  "Effect": "Allow",
+                  "Principal": "*",
+                  "Action": "s3:GetObject",
+                  "Resource": "arn:aws:s3:::corp-financial-records-prod/*"
+                }
+              ]
+            }
+          },
+          "response_elements": null,
+          "resources": [],
+          "error_code": null,
+          "error_message": null,
+          "read_only": false,
+          "file_order_index": 2,
+          "raw_json": {
+            "eventVersion": "1.08",
+            "userIdentity": {
+              "type": "IAMUser",
+              "principalId": "AIDAJINTRUDER9999999",
+              "arn": "arn:aws:iam::123456789012:user/contractor-dev",
+              "accountId": "123456789012",
+              "userName": "contractor-dev"
+            },
+            "eventTime": "2026-10-31T14:15:30Z",
+            "eventSource": "s3.amazonaws.com",
+            "eventName": "PutBucketPolicy",
+            "awsRegion": "us-east-1",
+            "sourceIPAddress": "203.0.113.195",
+            "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+            "requestParameters": {
+              "bucketName": "corp-financial-records-prod",
+              "bucketPolicy": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Sid": "PublicExposedReadAccess",
+                    "Effect": "Allow",
+                    "Principal": "*",
+                    "Action": "s3:GetObject",
+                    "Resource": "arn:aws:s3:::corp-financial-records-prod/*"
+                  }
+                ]
+              }
+            },
+            "responseElements": null,
+            "eventID": "c5a01bc1-1003-44bb-9003-abcdef000003",
+            "readOnly": false,
+            "eventType": "AwsApiCall",
+            "managementEvent": true,
+            "recipientAccountId": "123456789012"
+          }
+        }
+      ],
+      "correlation_type": "CONFIRMED_RESOURCE_MATCH",
+      "correlation_explanation": "Strong correlation: The static misconfiguration in aws_s3_bucket.financial_records is directly backed by 1 active CloudTrail detection(s): 'Public S3 Bucket Policy Applied to 'corp-financial-records-prod''.",
+      "confidence": "HIGH"
+    },
+    {
+      "terraform_finding": {
+        "rule_id": "CS-TF-LOG-003",
+        "rule_name": "CloudTrail Multi-Region Logging Disabled",
+        "description": "CloudTrail is restricted to a single region, allowing unmonitored activity in other regions.",
+        "severity": "HIGH",
+        "category": "LOGGING",
+        "affected_resource": "aws_cloudtrail.core_audit_trail",
+        "resource_type": "aws_cloudtrail",
+        "resource_name": "core_audit_trail",
+        "source_file": "scenario_vulnerable.tf",
+        "resource_address": "aws_cloudtrail.core_audit_trail",
+        "line_start": 84,
+        "line_end": 91,
+        "evidence": {
+          "is_multi_region_trail": false
+        },
+        "evidence_text": "CloudTrail attribute 'is_multi_region_trail' is set to false.",
+        "security_impact": "Attackers can operate undetected in non-default AWS regions where logging is inactive.",
+        "recommended_remediation": "Set `is_multi_region_trail = true` on the `aws_cloudtrail` resource.",
+        "references": [
+          "CIS AWS Foundations Benchmark v1.4.0 (3.1)",
+          "NIST 800-53 AU-3 Content of Audit Records"
+        ],
+        "confidence": "HIGH",
+        "limitations": "Evaluates static HCL resource definitions.",
+        "status": "CONFIRMED"
+      },
+      "cloudtrail_alerts": [],
+      "supporting_events": [],
+      "correlation_type": "NONE",
+      "correlation_explanation": "No runtime audit events were observed in the provided log sample for resource 'core_audit_trail'. Finding is preventative-only.",
+      "confidence": "MEDIUM"
+    },
+    {
+      "terraform_finding": {
+        "rule_id": "CS-TF-S3-003",
+        "rule_name": "S3 Bucket Versioning Disabled or Missing",
+        "description": "S3 bucket does not have object versioning enabled, risking accidental deletion or tampering.",
+        "severity": "MEDIUM",
+        "category": "STORAGE",
+        "affected_resource": "aws_s3_bucket.financial_records",
+        "resource_type": "aws_s3_bucket",
+        "resource_name": "financial_records",
+        "source_file": "scenario_vulnerable.tf",
+        "resource_address": "aws_s3_bucket.financial_records",
+        "line_start": 18,
+        "line_end": 27,
+        "evidence": {
+          "versioning_enabled": false
+        },
+        "evidence_text": "S3 bucket does not have versioning enabled inline or via aws_s3_bucket_versioning.",
+        "security_impact": "Lack of versioning impairs recovery from accidental object deletion or ransomware overwriting.",
+        "recommended_remediation": "Enable versioning via `aws_s3_bucket_versioning` resource with `status = \"Enabled\"` or inline `versioning { enabled = true }`.",
+        "references": [
+          "AWS S3 Best Practices - Versioning",
+          "CIS AWS Foundations Benchmark v1.4.0 (2.1.3)"
+        ],
+        "confidence": "HIGH",
+        "limitations": "Evaluates static HCL resource definitions.",
+        "status": "CONFIRMED"
+      },
+      "cloudtrail_alerts": [
+        {
+          "alert_id": "CS-CT-S3-001-1-c5a01bc1-1003-44bb-9003-abcdef000003",
+          "rule_id": "CS-CT-S3-001",
+          "rule_name": "S3 Storage Public Exposure Modification",
+          "severity": "CRITICAL",
+          "alert_type": "CONFIRMED_EXPOSURE",
+          "title": "Public S3 Bucket Policy Applied to 'corp-financial-records-prod'",
+          "explanation": "Principal 'contractor-dev' executed PutBucketPolicy on bucket 'corp-financial-records-prod' granting unrestricted access to Principal '*'.",
+          "supporting_event_ids": [
+            "c5a01bc1-1003-44bb-9003-abcdef000003"
+          ],
+          "affected_resources": [
+            "corp-financial-records-prod"
+          ],
+          "mitre_technique": "T1530: Data from Cloud Storage Object",
+          "mitre_tactic": "Exfiltration / Initial Access",
+          "remediation": "Immediately restore restrictive bucket policy or ACL, re-enable S3 Block Public Access, and audit S3 access logs for unauthorized object downloads.",
+          "confidence": "HIGH",
+          "limitations": "Requires requestParameters or responseElements in CloudTrail event to inspect policy syntax.",
+          "created_at": "2026-10-31T12:38:07.360439Z"
+        }
+      ],
+      "supporting_events": [
+        {
+          "event_id": "c5a01bc1-1003-44bb-9003-abcdef000003",
+          "event_time": "2026-10-31T14:15:30Z",
+          "event_source": "s3.amazonaws.com",
+          "event_name": "PutBucketPolicy",
+          "aws_region": "us-east-1",
+          "source_ip_address": "203.0.113.195",
+          "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+          "user_identity": {
+            "type": "IAMUser",
+            "principalId": "AIDAJINTRUDER9999999",
+            "arn": "arn:aws:iam::123456789012:user/contractor-dev",
+            "accountId": "123456789012",
+            "userName": "contractor-dev"
+          },
+          "principal_id": "AIDAJINTRUDER9999999",
+          "arn": "arn:aws:iam::123456789012:user/contractor-dev",
+          "account_id": "123456789012",
+          "user_name": "contractor-dev",
+          "request_parameters": {
+            "bucketName": "corp-financial-records-prod",
+            "bucketPolicy": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Sid": "PublicExposedReadAccess",
+                  "Effect": "Allow",
+                  "Principal": "*",
+                  "Action": "s3:GetObject",
+                  "Resource": "arn:aws:s3:::corp-financial-records-prod/*"
+                }
+              ]
+            }
+          },
+          "response_elements": null,
+          "resources": [],
+          "error_code": null,
+          "error_message": null,
+          "read_only": false,
+          "file_order_index": 2,
+          "raw_json": {
+            "eventVersion": "1.08",
+            "userIdentity": {
+              "type": "IAMUser",
+              "principalId": "AIDAJINTRUDER9999999",
+              "arn": "arn:aws:iam::123456789012:user/contractor-dev",
+              "accountId": "123456789012",
+              "userName": "contractor-dev"
+            },
+            "eventTime": "2026-10-31T14:15:30Z",
+            "eventSource": "s3.amazonaws.com",
+            "eventName": "PutBucketPolicy",
+            "awsRegion": "us-east-1",
+            "sourceIPAddress": "203.0.113.195",
+            "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+            "requestParameters": {
+              "bucketName": "corp-financial-records-prod",
+              "bucketPolicy": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Sid": "PublicExposedReadAccess",
+                    "Effect": "Allow",
+                    "Principal": "*",
+                    "Action": "s3:GetObject",
+                    "Resource": "arn:aws:s3:::corp-financial-records-prod/*"
+                  }
+                ]
+              }
+            },
+            "responseElements": null,
+            "eventID": "c5a01bc1-1003-44bb-9003-abcdef000003",
+            "readOnly": false,
+            "eventType": "AwsApiCall",
+            "managementEvent": true,
+            "recipientAccountId": "123456789012"
+          }
+        }
+      ],
+      "correlation_type": "CONFIRMED_RESOURCE_MATCH",
+      "correlation_explanation": "Strong correlation: The static misconfiguration in aws_s3_bucket.financial_records is directly backed by 1 active CloudTrail detection(s): 'Public S3 Bucket Policy Applied to 'corp-financial-records-prod''.",
+      "confidence": "HIGH"
+    },
+    {
+      "terraform_finding": {
+        "rule_id": "CS-TF-LOG-002",
+        "rule_name": "CloudTrail Log Files Not Encrypted with KMS CMK",
+        "description": "CloudTrail trail does not specify `kms_key_id`, relying only on default S3 server encryption.",
+        "severity": "MEDIUM",
+        "category": "LOGGING",
+        "affected_resource": "aws_cloudtrail.core_audit_trail",
+        "resource_type": "aws_cloudtrail",
+        "resource_name": "core_audit_trail",
+        "source_file": "scenario_vulnerable.tf",
+        "resource_address": "aws_cloudtrail.core_audit_trail",
+        "line_start": 84,
+        "line_end": 91,
+        "evidence": {
+          "kms_key_id": null
+        },
+        "evidence_text": "CloudTrail resource is missing 'kms_key_id' parameter.",
+        "security_impact": "Without KMS CMK encryption, dual-layer access control and key rotation policies cannot be enforced on audit logs.",
+        "recommended_remediation": "Configure `kms_key_id` referencing a KMS Customer Managed Key on the `aws_cloudtrail` resource.",
+        "references": [
+          "CIS AWS Foundations Benchmark v1.4.0 (3.7)",
+          "NIST 800-53 SC-13 Cryptographic Protection"
+        ],
+        "confidence": "HIGH",
+        "limitations": "Evaluates static HCL resource definitions.",
+        "status": "CONFIRMED"
+      },
+      "cloudtrail_alerts": [],
+      "supporting_events": [],
+      "correlation_type": "NONE",
+      "correlation_explanation": "No runtime audit events were observed in the provided log sample for resource 'core_audit_trail'. Finding is preventative-only.",
+      "confidence": "MEDIUM"
+    }
+  ],
+  "remediation_verifications": [
+    {
+      "rule_id": "CS-TF-NET-001",
+      "rule_name": "Security Group Ingress Exposes SSH (Port 22) to Internet",
+      "resource_address": "aws_security_group.bastion_ingress_sg",
+      "original_severity": "CRITICAL",
+      "remediation_status": "FIXED",
+      "explanation": "Verified: Security Group Ingress Exposes SSH (Port 22) to Internet is completely resolved in the remediated configuration.",
+      "original_finding": {
+        "rule_id": "CS-TF-NET-001",
+        "rule_name": "Security Group Ingress Exposes SSH (Port 22) to Internet",
+        "description": "Security group allows inbound traffic on port 22 from 0.0.0.0/0 or ::/0.",
+        "severity": "CRITICAL",
+        "category": "NETWORK",
+        "affected_resource": "aws_security_group.bastion_ingress_sg",
+        "resource_type": "aws_security_group",
+        "resource_name": "bastion_ingress_sg",
+        "source_file": "vulnerable.tf",
+        "resource_address": "aws_security_group.bastion_ingress_sg",
+        "line_start": 34,
+        "line_end": 52,
+        "evidence": {
+          "from_port": 22,
+          "to_port": 22,
+          "cidr_blocks": [
+            "0.0.0.0/0"
+          ]
+        },
+        "evidence_text": "Inbound rule opens port 22 (SSH) to public CIDR ['0.0.0.0/0'].",
+        "security_impact": "Directly exposes Linux administrative SSH interfaces to brute-force attacks, port scanners, and remote exploitation from any host on the internet.",
+        "recommended_remediation": "Restrict inbound SSH traffic to specific authorized corporate CIDR blocks, a VPN gateway, or replace direct SSH with AWS Systems Manager Session Manager.",
+        "references": [
+          "CIS AWS Foundations Benchmark v1.4.0 (5.2)",
+          "NIST 800-53 AC-17 Remote Access",
+          "MITRE ATT&CK T1021.004 Remote Services: SSH"
+        ],
+        "confidence": "HIGH",
+        "limitations": "Evaluates static HCL resource definitions.",
+        "status": "CONFIRMED"
+      },
+      "remediated_finding": null,
+      "diff_summary": "--- vulnerable.tf\n+++ remediated.tf\n@@ -1,6 +1,6 @@\n # ==============================================================================\n-# CloudSentry Signature Scenario: Operation Exposed Cloud (Vulnerable Baseline)\n-# WARNING: SYNTHETIC DEMONSTRATION FILE - DO NOT DEPLOY TO PRODUCTION\n+# CloudSentry Signature Scenario: Operation Exposed Cloud (Remediated Baseline)\n+# VERIFIED REMEDIATION CONFIGURATION - STRICT LEAST PRIVILEGE & DEFENSE-IN-DEPTH\n # ==============================================================================\n \n terraform {\n@@ -8,16 +8,16 @@\n }\n \n # ------------------------------------------------------------------------------\n-# 1. Storage Security Weakness: Exposed S3 Bucket\n-# Misconfigurations:\n-#  - Public-read ACL allows anonymous object listing/reading\n-#  - Server-side encryption missing\n-#  - Versioning disabled\n-#  - Public Access Block missing\n+# 1. Storage Security Hardened: Private, Encrypted, Versioned S3 Bucket\n+# Fixes Applied:\n+#  - acl = \"private\"\n+#  - Default server-side encryption enabled (AES256)\n+#  - Bucket versioning enabled\n+#  - Strict Public Access Block enforced\n # ------------------------------------------------------------------------------\n resource \"aws_s3_bucket\" \"financial_records\" {\n   bucket = \"corp-financial-records-prod\"\n-  acl    = \"public-read\"\n+  acl    = \"private\"\n \n   tags = {\n     Environment = \"Production\"\n@@ -26,21 +26,49 @@\n   }\n }\n \n+resource \"aws_s3_bucket_server_side_encryption_configuration\" \"financial_records_enc\" {\n+  bucket = aws_s3_bucket.financial_records.id\n+\n+  rule {\n+    apply_server_side_encryption_by_default {\n+      sse_algorithm = \"AES256\"\n+    }\n+  }\n+}\n+\n+resource \"aws_s3_bucket_versioning\" \"financial_records_ver\" {\n+  bucket = aws_s3_bucket.financial_records.id\n+\n+  versioning_configuration {\n+    status = \"Enabled\"\n+  }\n+}\n+\n+resource \"aws_s3_bucket_public_access_block\" \"financial_records_pab\" {\n+  bucket = aws_s3_bucket.financial_records.id\n+\n+  block_public_acls       = true\n+  block_public_policy     = true\n+  ignore_public_acls      = true\n+  restrict_public_buckets = true\n+}\n+\n # ------------------------------------------------------------------------------\n-# 2. Network Security Weakness: Overly Broad Administrative Ingress\n-# Misconfigurations:\n-#  - Port 22 (SSH) open to entire internet (0.0.0.0/0)\n+# 2. Network Security Hardened: Scoped Bastion Ingress\n+# Fixes Applied:\n+#  - Restrict port 22 (SSH) strictly to internal corporate VPN CIDR (10.10.4.0/24)\n+#  - No exposure to 0.0.0.0/0\n # ------------------------------------------------------------------------------\n resource \"aws_security_group\" \"bastion_ingress_sg\" {\n   name        = \"corp-bastion-sg\"\n-  description = \"Production bastion ingress security group\"\n+  description = \"Production bastion ingress security group - Hardened\"\n \n   ingress {\n-    description = \"Unrestricted administrative SSH access\"\n+    description = \"Restricted administrative SSH access via Corporate VPN\"\n     from_port   = 22\n     to_port     = 22\n     protocol    = \"tcp\"\n-    cidr_blocks = [\"0.0.0.0/0\"]\n+    cidr_blocks = [\"10.10.4.0/24\"]\n   }\n \n   egress {\n@@ -52,40 +80,46 @@\n }\n \n # ------------------------------------------------------------------------------\n-# 3. Identity & Access Weakness: Overly Permissive IAM Policy\n-# Misconfigurations:\n-#  - Wildcard Action \"*\" and Wildcard Resource \"*\" (Superuser Admin Access)\n-#  - Privilege escalation capabilities\n+# 3. Identity & Access Hardened: Scoped Least-Privilege IAM Policy\n+# Fixes Applied:\n+#  - Specific actions (s3:GetObject, s3:PutObject)\n+#  - Specific resource ARN (arn:aws:s3:::corp-financial-records-prod/*)\n+#  - No wildcard actions or admin privileges\n # ------------------------------------------------------------------------------\n resource \"aws_iam_policy\" \"developer_full_admin\" {\n-  name        = \"DeveloperElevatedAccessPolicy\"\n-  description = \"Excessive developer privileges\"\n+  name        = \"DeveloperScopedAccessPolicy\"\n+  description = \"Principle of least privilege application policy\"\n \n   policy = jsonencode({\n     Version = \"2012-10-17\"\n     Statement = [\n       {\n-        Sid      = \"AllowAllActionsAcrossAccount\"\n+        Sid      = \"AllowScopedStorageReadWrite\"\n         Effect   = \"Allow\"\n-        Action   = \"*\"\n-        Resource = \"*\"\n+        Action   = [\n+          \"s3:GetObject\",\n+          \"s3:PutObject\"\n+        ]\n+        Resource = \"arn:aws:s3:::corp-financial-records-prod/*\"\n       }\n     ]\n   })\n }\n \n # ------------------------------------------------------------------------------\n-# 4. Logging & Monitoring Weakness: Disabled CloudTrail & Missing CMK\n-# Misconfigurations:\n-#  - enable_logging = false\n-#  - Missing kms_key_id\n-#  - is_multi_region_trail = false\n+# 4. Logging & Monitoring Hardened: Fully Active Multi-Region KMS Trail\n+# Fixes Applied:\n+#  - enable_logging = true\n+#  - is_multi_region_trail = true\n+#  - kms_key_id configured\n+#  - Log file validation enabled\n # ------------------------------------------------------------------------------\n resource \"aws_cloudtrail\" \"core_audit_trail\" {\n   name                          = \"corp-main-audit-trail\"\n   s3_bucket_name                = \"corp-audit-logs-archive\"\n+  kms_key_id                    = \"arn:aws:kms:us-east-1:123456789012:key/12345678-1234-1234-1234-123456789abc\"\n   include_global_service_events = true\n-  is_multi_region_trail         = false\n-  enable_logging                = false\n-  enable_log_file_validation    = false\n+  is_multi_region_trail         = true\n+  enable_logging                = true\n+  enable_log_file_validation    = true\n }\n"
+    },
+    {
+      "rule_id": "CS-TF-IAM-003",
+      "rule_name": "IAM Policy Grants Full Administrator Privileges",
+      "resource_address": "aws_iam_policy.developer_full_admin",
+      "original_severity": "CRITICAL",
+      "remediation_status": "FIXED",
+      "explanation": "Verified: IAM Policy Grants Full Administrator Privileges is completely resolved in the remediated configuration.",
+      "original_finding": {
+        "rule_id": "CS-TF-IAM-003",
+        "rule_name": "IAM Policy Grants Full Administrator Privileges",
+        "description": "IAM policy grants unrestricted '*' Action on '*' Resource with Effect 'Allow'.",
+        "severity": "CRITICAL",
+        "category": "IAM",
+        "affected_resource": "aws_iam_policy.developer_full_admin",
+        "resource_type": "aws_iam_policy",
+        "resource_name": "developer_full_admin",
+        "source_file": "vulnerable.tf",
+        "resource_address": "aws_iam_policy.developer_full_admin",
+        "line_start": 60,
+        "line_end": 75,
+        "evidence": {
+          "statement": {
+            "Sid": "AllowAllActionsAcrossAccount",
+            "Effect": "Allow",
+            "Action": "*",
+            "Resource": "*"
+          }
+        },
+        "evidence_text": "Statement grants Effect: Allow with Action: '*' and Resource: '*'.",
+        "security_impact": "Any principal with this policy attached obtains complete, unrestricted superuser control over the entire AWS account.",
+        "recommended_remediation": "Replace wildcard privileges with scoped actions adhering to the principle of least privilege.",
+        "references": [
+          "CIS AWS Foundations Benchmark v1.4.0 (1.16)",
+          "NIST 800-53 AC-6 Least Privilege",
+          "MITRE ATT&CK T1078 Valid Accounts"
+        ],
+        "confidence": "HIGH",
+        "limitations": "Evaluates static HCL resource definitions.",
+        "status": "CONFIRMED"
+      },
+      "remediated_finding": null,
+      "diff_summary": "--- vulnerable.tf\n+++ remediated.tf\n@@ -1,6 +1,6 @@\n # ==============================================================================\n-# CloudSentry Signature Scenario: Operation Exposed Cloud (Vulnerable Baseline)\n-# WARNING: SYNTHETIC DEMONSTRATION FILE - DO NOT DEPLOY TO PRODUCTION\n+# CloudSentry Signature Scenario: Operation Exposed Cloud (Remediated Baseline)\n+# VERIFIED REMEDIATION CONFIGURATION - STRICT LEAST PRIVILEGE & DEFENSE-IN-DEPTH\n # ==============================================================================\n \n terraform {\n@@ -8,16 +8,16 @@\n }\n \n # ------------------------------------------------------------------------------\n-# 1. Storage Security Weakness: Exposed S3 Bucket\n-# Misconfigurations:\n-#  - Public-read ACL allows anonymous object listing/reading\n-#  - Server-side encryption missing\n-#  - Versioning disabled\n-#  - Public Access Block missing\n+# 1. Storage Security Hardened: Private, Encrypted, Versioned S3 Bucket\n+# Fixes Applied:\n+#  - acl = \"private\"\n+#  - Default server-side encryption enabled (AES256)\n+#  - Bucket versioning enabled\n+#  - Strict Public Access Block enforced\n # ------------------------------------------------------------------------------\n resource \"aws_s3_bucket\" \"financial_records\" {\n   bucket = \"corp-financial-records-prod\"\n-  acl    = \"public-read\"\n+  acl    = \"private\"\n \n   tags = {\n     Environment = \"Production\"\n@@ -26,21 +26,49 @@\n   }\n }\n \n+resource \"aws_s3_bucket_server_side_encryption_configuration\" \"financial_records_enc\" {\n+  bucket = aws_s3_bucket.financial_records.id\n+\n+  rule {\n+    apply_server_side_encryption_by_default {\n+      sse_algorithm = \"AES256\"\n+    }\n+  }\n+}\n+\n+resource \"aws_s3_bucket_versioning\" \"financial_records_ver\" {\n+  bucket = aws_s3_bucket.financial_records.id\n+\n+  versioning_configuration {\n+    status = \"Enabled\"\n+  }\n+}\n+\n+resource \"aws_s3_bucket_public_access_block\" \"financial_records_pab\" {\n+  bucket = aws_s3_bucket.financial_records.id\n+\n+  block_public_acls       = true\n+  block_public_policy     = true\n+  ignore_public_acls      = true\n+  restrict_public_buckets = true\n+}\n+\n # ------------------------------------------------------------------------------\n-# 2. Network Security Weakness: Overly Broad Administrative Ingress\n-# Misconfigurations:\n-#  - Port 22 (SSH) open to entire internet (0.0.0.0/0)\n+# 2. Network Security Hardened: Scoped Bastion Ingress\n+# Fixes Applied:\n+#  - Restrict port 22 (SSH) strictly to internal corporate VPN CIDR (10.10.4.0/24)\n+#  - No exposure to 0.0.0.0/0\n # ------------------------------------------------------------------------------\n resource \"aws_security_group\" \"bastion_ingress_sg\" {\n   name        = \"corp-bastion-sg\"\n-  description = \"Production bastion ingress security group\"\n+  description = \"Production bastion ingress security group - Hardened\"\n \n   ingress {\n-    description = \"Unrestricted administrative SSH access\"\n+    description = \"Restricted administrative SSH access via Corporate VPN\"\n     from_port   = 22\n     to_port     = 22\n     protocol    = \"tcp\"\n-    cidr_blocks = [\"0.0.0.0/0\"]\n+    cidr_blocks = [\"10.10.4.0/24\"]\n   }\n \n   egress {\n@@ -52,40 +80,46 @@\n }\n \n # ------------------------------------------------------------------------------\n-# 3. Identity & Access Weakness: Overly Permissive IAM Policy\n-# Misconfigurations:\n-#  - Wildcard Action \"*\" and Wildcard Resource \"*\" (Superuser Admin Access)\n-#  - Privilege escalation capabilities\n+# 3. Identity & Access Hardened: Scoped Least-Privilege IAM Policy\n+# Fixes Applied:\n+#  - Specific actions (s3:GetObject, s3:PutObject)\n+#  - Specific resource ARN (arn:aws:s3:::corp-financial-records-prod/*)\n+#  - No wildcard actions or admin privileges\n # ------------------------------------------------------------------------------\n resource \"aws_iam_policy\" \"developer_full_admin\" {\n-  name        = \"DeveloperElevatedAccessPolicy\"\n-  description = \"Excessive developer privileges\"\n+  name        = \"DeveloperScopedAccessPolicy\"\n+  description = \"Principle of least privilege application policy\"\n \n   policy = jsonencode({\n     Version = \"2012-10-17\"\n     Statement = [\n       {\n-        Sid      = \"AllowAllActionsAcrossAccount\"\n+        Sid      = \"AllowScopedStorageReadWrite\"\n         Effect   = \"Allow\"\n-        Action   = \"*\"\n-        Resource = \"*\"\n+        Action   = [\n+          \"s3:GetObject\",\n+          \"s3:PutObject\"\n+        ]\n+        Resource = \"arn:aws:s3:::corp-financial-records-prod/*\"\n       }\n     ]\n   })\n }\n \n # ------------------------------------------------------------------------------\n-# 4. Logging & Monitoring Weakness: Disabled CloudTrail & Missing CMK\n-# Misconfigurations:\n-#  - enable_logging = false\n-#  - Missing kms_key_id\n-#  - is_multi_region_trail = false\n+# 4. Logging & Monitoring Hardened: Fully Active Multi-Region KMS Trail\n+# Fixes Applied:\n+#  - enable_logging = true\n+#  - is_multi_region_trail = true\n+#  - kms_key_id configured\n+#  - Log file validation enabled\n # ------------------------------------------------------------------------------\n resource \"aws_cloudtrail\" \"core_audit_trail\" {\n   name                          = \"corp-main-audit-trail\"\n   s3_bucket_name                = \"corp-audit-logs-archive\"\n+  kms_key_id                    = \"arn:aws:kms:us-east-1:123456789012:key/12345678-1234-1234-1234-123456789abc\"\n   include_global_service_events = true\n-  is_multi_region_trail         = false\n-  enable_logging                = false\n-  enable_log_file_validation    = false\n+  is_multi_region_trail         = true\n+  enable_logging                = true\n+  enable_log_file_validation    = true\n }\n"
+    },
+    {
+      "rule_id": "CS-TF-LOG-001",
+      "rule_name": "CloudTrail Logging Disabled",
+      "resource_address": "aws_cloudtrail.core_audit_trail",
+      "original_severity": "CRITICAL",
+      "remediation_status": "FIXED",
+      "explanation": "Verified: CloudTrail Logging Disabled is completely resolved in the remediated configuration.",
+      "original_finding": {
+        "rule_id": "CS-TF-LOG-001",
+        "rule_name": "CloudTrail Logging Disabled",
+        "description": "AWS CloudTrail resource has `enable_logging = false`, leaving the account unmonitored.",
+        "severity": "CRITICAL",
+        "category": "LOGGING",
+        "affected_resource": "aws_cloudtrail.core_audit_trail",
+        "resource_type": "aws_cloudtrail",
+        "resource_name": "core_audit_trail",
+        "source_file": "vulnerable.tf",
+        "resource_address": "aws_cloudtrail.core_audit_trail",
+        "line_start": 84,
+        "line_end": 91,
+        "evidence": {
+          "enable_logging": false
+        },
+        "evidence_text": "CloudTrail attribute 'enable_logging' is explicitly set to false.",
+        "security_impact": "Security teams will have zero audit visibility into AWS API calls, user actions, or potential security compromises.",
+        "recommended_remediation": "Set `enable_logging = true` on the `aws_cloudtrail` resource.",
+        "references": [
+          "CIS AWS Foundations Benchmark v1.4.0 (3.1)",
+          "NIST 800-53 AU-2 Event Logging",
+          "MITRE ATT&CK T1562.001 Impair Defenses: Disable Cloud Logs"
+        ],
+        "confidence": "HIGH",
+        "limitations": "Evaluates static HCL resource definitions.",
+        "status": "CONFIRMED"
+      },
+      "remediated_finding": null,
+      "diff_summary": "--- vulnerable.tf\n+++ remediated.tf\n@@ -1,6 +1,6 @@\n # ==============================================================================\n-# CloudSentry Signature Scenario: Operation Exposed Cloud (Vulnerable Baseline)\n-# WARNING: SYNTHETIC DEMONSTRATION FILE - DO NOT DEPLOY TO PRODUCTION\n+# CloudSentry Signature Scenario: Operation Exposed Cloud (Remediated Baseline)\n+# VERIFIED REMEDIATION CONFIGURATION - STRICT LEAST PRIVILEGE & DEFENSE-IN-DEPTH\n # ==============================================================================\n \n terraform {\n@@ -8,16 +8,16 @@\n }\n \n # ------------------------------------------------------------------------------\n-# 1. Storage Security Weakness: Exposed S3 Bucket\n-# Misconfigurations:\n-#  - Public-read ACL allows anonymous object listing/reading\n-#  - Server-side encryption missing\n-#  - Versioning disabled\n-#  - Public Access Block missing\n+# 1. Storage Security Hardened: Private, Encrypted, Versioned S3 Bucket\n+# Fixes Applied:\n+#  - acl = \"private\"\n+#  - Default server-side encryption enabled (AES256)\n+#  - Bucket versioning enabled\n+#  - Strict Public Access Block enforced\n # ------------------------------------------------------------------------------\n resource \"aws_s3_bucket\" \"financial_records\" {\n   bucket = \"corp-financial-records-prod\"\n-  acl    = \"public-read\"\n+  acl    = \"private\"\n \n   tags = {\n     Environment = \"Production\"\n@@ -26,21 +26,49 @@\n   }\n }\n \n+resource \"aws_s3_bucket_server_side_encryption_configuration\" \"financial_records_enc\" {\n+  bucket = aws_s3_bucket.financial_records.id\n+\n+  rule {\n+    apply_server_side_encryption_by_default {\n+      sse_algorithm = \"AES256\"\n+    }\n+  }\n+}\n+\n+resource \"aws_s3_bucket_versioning\" \"financial_records_ver\" {\n+  bucket = aws_s3_bucket.financial_records.id\n+\n+  versioning_configuration {\n+    status = \"Enabled\"\n+  }\n+}\n+\n+resource \"aws_s3_bucket_public_access_block\" \"financial_records_pab\" {\n+  bucket = aws_s3_bucket.financial_records.id\n+\n+  block_public_acls       = true\n+  block_public_policy     = true\n+  ignore_public_acls      = true\n+  restrict_public_buckets = true\n+}\n+\n # ------------------------------------------------------------------------------\n-# 2. Network Security Weakness: Overly Broad Administrative Ingress\n-# Misconfigurations:\n-#  - Port 22 (SSH) open to entire internet (0.0.0.0/0)\n+# 2. Network Security Hardened: Scoped Bastion Ingress\n+# Fixes Applied:\n+#  - Restrict port 22 (SSH) strictly to internal corporate VPN CIDR (10.10.4.0/24)\n+#  - No exposure to 0.0.0.0/0\n # ------------------------------------------------------------------------------\n resource \"aws_security_group\" \"bastion_ingress_sg\" {\n   name        = \"corp-bastion-sg\"\n-  description = \"Production bastion ingress security group\"\n+  description = \"Production bastion ingress security group - Hardened\"\n \n   ingress {\n-    description = \"Unrestricted administrative SSH access\"\n+    description = \"Restricted administrative SSH access via Corporate VPN\"\n     from_port   = 22\n     to_port     = 22\n     protocol    = \"tcp\"\n-    cidr_blocks = [\"0.0.0.0/0\"]\n+    cidr_blocks = [\"10.10.4.0/24\"]\n   }\n \n   egress {\n@@ -52,40 +80,46 @@\n }\n \n # ------------------------------------------------------------------------------\n-# 3. Identity & Access Weakness: Overly Permissive IAM Policy\n-# Misconfigurations:\n-#  - Wildcard Action \"*\" and Wildcard Resource \"*\" (Superuser Admin Access)\n-#  - Privilege escalation capabilities\n+# 3. Identity & Access Hardened: Scoped Least-Privilege IAM Policy\n+# Fixes Applied:\n+#  - Specific actions (s3:GetObject, s3:PutObject)\n+#  - Specific resource ARN (arn:aws:s3:::corp-financial-records-prod/*)\n+#  - No wildcard actions or admin privileges\n # ------------------------------------------------------------------------------\n resource \"aws_iam_policy\" \"developer_full_admin\" {\n-  name        = \"DeveloperElevatedAccessPolicy\"\n-  description = \"Excessive developer privileges\"\n+  name        = \"DeveloperScopedAccessPolicy\"\n+  description = \"Principle of least privilege application policy\"\n \n   policy = jsonencode({\n     Version = \"2012-10-17\"\n     Statement = [\n       {\n-        Sid      = \"AllowAllActionsAcrossAccount\"\n+        Sid      = \"AllowScopedStorageReadWrite\"\n         Effect   = \"Allow\"\n-        Action   = \"*\"\n-        Resource = \"*\"\n+        Action   = [\n+          \"s3:GetObject\",\n+          \"s3:PutObject\"\n+        ]\n+        Resource = \"arn:aws:s3:::corp-financial-records-prod/*\"\n       }\n     ]\n   })\n }\n \n # ------------------------------------------------------------------------------\n-# 4. Logging & Monitoring Weakness: Disabled CloudTrail & Missing CMK\n-# Misconfigurations:\n-#  - enable_logging = false\n-#  - Missing kms_key_id\n-#  - is_multi_region_trail = false\n+# 4. Logging & Monitoring Hardened: Fully Active Multi-Region KMS Trail\n+# Fixes Applied:\n+#  - enable_logging = true\n+#  - is_multi_region_trail = true\n+#  - kms_key_id configured\n+#  - Log file validation enabled\n # ------------------------------------------------------------------------------\n resource \"aws_cloudtrail\" \"core_audit_trail\" {\n   name                          = \"corp-main-audit-trail\"\n   s3_bucket_name                = \"corp-audit-logs-archive\"\n+  kms_key_id                    = \"arn:aws:kms:us-east-1:123456789012:key/12345678-1234-1234-1234-123456789abc\"\n   include_global_service_events = true\n-  is_multi_region_trail         = false\n-  enable_logging                = false\n-  enable_log_file_validation    = false\n+  is_multi_region_trail         = true\n+  enable_logging                = true\n+  enable_log_file_validation    = true\n }\n"
+    },
+    {
+      "rule_id": "CS-TF-S3-001",
+      "rule_name": "S3 Bucket Has Public ACL",
+      "resource_address": "aws_s3_bucket.financial_records",
+      "original_severity": "HIGH",
+      "remediation_status": "FIXED",
+      "explanation": "Verified: S3 Bucket Has Public ACL is completely resolved in the remediated configuration.",
+      "original_finding": {
+        "rule_id": "CS-TF-S3-001",
+        "rule_name": "S3 Bucket Has Public ACL",
+        "description": "S3 bucket is configured with a public-read or public-read-write ACL, exposing objects to the internet.",
+        "severity": "HIGH",
+        "category": "STORAGE",
+        "affected_resource": "aws_s3_bucket.financial_records",
+        "resource_type": "aws_s3_bucket",
+        "resource_name": "financial_records",
+        "source_file": "vulnerable.tf",
+        "resource_address": "aws_s3_bucket.financial_records",
+        "line_start": 18,
+        "line_end": 27,
+        "evidence": {
+          "acl": "public-read",
+          "bucket": "corp-financial-records-prod"
+        },
+        "evidence_text": "Direct S3 bucket acl attribute is set to 'public-read'.",
+        "security_impact": "Unauthorized external users can list, read, or overwrite sensitive data stored within the S3 bucket.",
+        "recommended_remediation": "Set `acl = \"private\"` or remove public ACL grants, and enable S3 Public Access Block.",
+        "references": [
+          "CIS AWS Foundations Benchmark v1.4.0 (2.1.5)",
+          "AWS Well-Architected Security Pillar - Data Protection",
+          "MITRE ATT&CK Cloud Matrix - T1530 Data from Cloud Storage Object"
+        ],
+        "confidence": "HIGH",
+        "limitations": "Evaluates static HCL resource definitions.",
+        "status": "CONFIRMED"
+      },
+      "remediated_finding": null,
+      "diff_summary": "--- vulnerable.tf\n+++ remediated.tf\n@@ -1,6 +1,6 @@\n # ==============================================================================\n-# CloudSentry Signature Scenario: Operation Exposed Cloud (Vulnerable Baseline)\n-# WARNING: SYNTHETIC DEMONSTRATION FILE - DO NOT DEPLOY TO PRODUCTION\n+# CloudSentry Signature Scenario: Operation Exposed Cloud (Remediated Baseline)\n+# VERIFIED REMEDIATION CONFIGURATION - STRICT LEAST PRIVILEGE & DEFENSE-IN-DEPTH\n # ==============================================================================\n \n terraform {\n@@ -8,16 +8,16 @@\n }\n \n # ------------------------------------------------------------------------------\n-# 1. Storage Security Weakness: Exposed S3 Bucket\n-# Misconfigurations:\n-#  - Public-read ACL allows anonymous object listing/reading\n-#  - Server-side encryption missing\n-#  - Versioning disabled\n-#  - Public Access Block missing\n+# 1. Storage Security Hardened: Private, Encrypted, Versioned S3 Bucket\n+# Fixes Applied:\n+#  - acl = \"private\"\n+#  - Default server-side encryption enabled (AES256)\n+#  - Bucket versioning enabled\n+#  - Strict Public Access Block enforced\n # ------------------------------------------------------------------------------\n resource \"aws_s3_bucket\" \"financial_records\" {\n   bucket = \"corp-financial-records-prod\"\n-  acl    = \"public-read\"\n+  acl    = \"private\"\n \n   tags = {\n     Environment = \"Production\"\n@@ -26,21 +26,49 @@\n   }\n }\n \n+resource \"aws_s3_bucket_server_side_encryption_configuration\" \"financial_records_enc\" {\n+  bucket = aws_s3_bucket.financial_records.id\n+\n+  rule {\n+    apply_server_side_encryption_by_default {\n+      sse_algorithm = \"AES256\"\n+    }\n+  }\n+}\n+\n+resource \"aws_s3_bucket_versioning\" \"financial_records_ver\" {\n+  bucket = aws_s3_bucket.financial_records.id\n+\n+  versioning_configuration {\n+    status = \"Enabled\"\n+  }\n+}\n+\n+resource \"aws_s3_bucket_public_access_block\" \"financial_records_pab\" {\n+  bucket = aws_s3_bucket.financial_records.id\n+\n+  block_public_acls       = true\n+  block_public_policy     = true\n+  ignore_public_acls      = true\n+  restrict_public_buckets = true\n+}\n+\n # ------------------------------------------------------------------------------\n-# 2. Network Security Weakness: Overly Broad Administrative Ingress\n-# Misconfigurations:\n-#  - Port 22 (SSH) open to entire internet (0.0.0.0/0)\n+# 2. Network Security Hardened: Scoped Bastion Ingress\n+# Fixes Applied:\n+#  - Restrict port 22 (SSH) strictly to internal corporate VPN CIDR (10.10.4.0/24)\n+#  - No exposure to 0.0.0.0/0\n # ------------------------------------------------------------------------------\n resource \"aws_security_group\" \"bastion_ingress_sg\" {\n   name        = \"corp-bastion-sg\"\n-  description = \"Production bastion ingress security group\"\n+  description = \"Production bastion ingress security group - Hardened\"\n \n   ingress {\n-    description = \"Unrestricted administrative SSH access\"\n+    description = \"Restricted administrative SSH access via Corporate VPN\"\n     from_port   = 22\n     to_port     = 22\n     protocol    = \"tcp\"\n-    cidr_blocks = [\"0.0.0.0/0\"]\n+    cidr_blocks = [\"10.10.4.0/24\"]\n   }\n \n   egress {\n@@ -52,40 +80,46 @@\n }\n \n # ------------------------------------------------------------------------------\n-# 3. Identity & Access Weakness: Overly Permissive IAM Policy\n-# Misconfigurations:\n-#  - Wildcard Action \"*\" and Wildcard Resource \"*\" (Superuser Admin Access)\n-#  - Privilege escalation capabilities\n+# 3. Identity & Access Hardened: Scoped Least-Privilege IAM Policy\n+# Fixes Applied:\n+#  - Specific actions (s3:GetObject, s3:PutObject)\n+#  - Specific resource ARN (arn:aws:s3:::corp-financial-records-prod/*)\n+#  - No wildcard actions or admin privileges\n # ------------------------------------------------------------------------------\n resource \"aws_iam_policy\" \"developer_full_admin\" {\n-  name        = \"DeveloperElevatedAccessPolicy\"\n-  description = \"Excessive developer privileges\"\n+  name        = \"DeveloperScopedAccessPolicy\"\n+  description = \"Principle of least privilege application policy\"\n \n   policy = jsonencode({\n     Version = \"2012-10-17\"\n     Statement = [\n       {\n-        Sid      = \"AllowAllActionsAcrossAccount\"\n+        Sid      = \"AllowScopedStorageReadWrite\"\n         Effect   = \"Allow\"\n-        Action   = \"*\"\n-        Resource = \"*\"\n+        Action   = [\n+          \"s3:GetObject\",\n+          \"s3:PutObject\"\n+        ]\n+        Resource = \"arn:aws:s3:::corp-financial-records-prod/*\"\n       }\n     ]\n   })\n }\n \n # ------------------------------------------------------------------------------\n-# 4. Logging & Monitoring Weakness: Disabled CloudTrail & Missing CMK\n-# Misconfigurations:\n-#  - enable_logging = false\n-#  - Missing kms_key_id\n-#  - is_multi_region_trail = false\n+# 4. Logging & Monitoring Hardened: Fully Active Multi-Region KMS Trail\n+# Fixes Applied:\n+#  - enable_logging = true\n+#  - is_multi_region_trail = true\n+#  - kms_key_id configured\n+#  - Log file validation enabled\n # ------------------------------------------------------------------------------\n resource \"aws_cloudtrail\" \"core_audit_trail\" {\n   name                          = \"corp-main-audit-trail\"\n   s3_bucket_name                = \"corp-audit-logs-archive\"\n+  kms_key_id                    = \"arn:aws:kms:us-east-1:123456789012:key/12345678-1234-1234-1234-123456789abc\"\n   include_global_service_events = true\n-  is_multi_region_trail         = false\n-  enable_logging                = false\n-  enable_log_file_validation    = false\n+  is_multi_region_trail         = true\n+  enable_logging                = true\n+  enable_log_file_validation    = true\n }\n"
+    },
+    {
+      "rule_id": "CS-TF-S3-002",
+      "rule_name": "S3 Bucket Server-Side Encryption Missing or Disabled",
+      "resource_address": "aws_s3_bucket.financial_records",
+      "original_severity": "HIGH",
+      "remediation_status": "FIXED",
+      "explanation": "Verified: S3 Bucket Server-Side Encryption Missing or Disabled is completely resolved in the remediated configuration.",
+      "original_finding": {
+        "rule_id": "CS-TF-S3-002",
+        "rule_name": "S3 Bucket Server-Side Encryption Missing or Disabled",
+        "description": "S3 bucket lacks default server-side encryption configuration (AES256 or AWS KMS).",
+        "severity": "HIGH",
+        "category": "STORAGE",
+        "affected_resource": "aws_s3_bucket.financial_records",
+        "resource_type": "aws_s3_bucket",
+        "resource_name": "financial_records",
+        "source_file": "vulnerable.tf",
+        "resource_address": "aws_s3_bucket.financial_records",
+        "line_start": 18,
+        "line_end": 27,
+        "evidence": {
+          "encryption_configured": false
+        },
+        "evidence_text": "No inline or associated aws_s3_bucket_server_side_encryption_configuration found.",
+        "security_impact": "Stored objects are not encrypted at rest. If storage media or snapshot backups are compromised, plaintext data may be exposed.",
+        "recommended_remediation": "Add an `aws_s3_bucket_server_side_encryption_configuration` resource or define `server_side_encryption_configuration` block with `apply_server_side_encryption_by_default`.",
+        "references": [
+          "CIS AWS Foundations Benchmark v1.4.0 (2.1.1)",
+          "NIST 800-53 SC-13 Cryptographic Protection"
+        ],
+        "confidence": "HIGH",
+        "limitations": "Evaluates static HCL resource definitions.",
+        "status": "CONFIRMED"
+      },
+      "remediated_finding": null,
+      "diff_summary": "--- vulnerable.tf\n+++ remediated.tf\n@@ -1,6 +1,6 @@\n # ==============================================================================\n-# CloudSentry Signature Scenario: Operation Exposed Cloud (Vulnerable Baseline)\n-# WARNING: SYNTHETIC DEMONSTRATION FILE - DO NOT DEPLOY TO PRODUCTION\n+# CloudSentry Signature Scenario: Operation Exposed Cloud (Remediated Baseline)\n+# VERIFIED REMEDIATION CONFIGURATION - STRICT LEAST PRIVILEGE & DEFENSE-IN-DEPTH\n # ==============================================================================\n \n terraform {\n@@ -8,16 +8,16 @@\n }\n \n # ------------------------------------------------------------------------------\n-# 1. Storage Security Weakness: Exposed S3 Bucket\n-# Misconfigurations:\n-#  - Public-read ACL allows anonymous object listing/reading\n-#  - Server-side encryption missing\n-#  - Versioning disabled\n-#  - Public Access Block missing\n+# 1. Storage Security Hardened: Private, Encrypted, Versioned S3 Bucket\n+# Fixes Applied:\n+#  - acl = \"private\"\n+#  - Default server-side encryption enabled (AES256)\n+#  - Bucket versioning enabled\n+#  - Strict Public Access Block enforced\n # ------------------------------------------------------------------------------\n resource \"aws_s3_bucket\" \"financial_records\" {\n   bucket = \"corp-financial-records-prod\"\n-  acl    = \"public-read\"\n+  acl    = \"private\"\n \n   tags = {\n     Environment = \"Production\"\n@@ -26,21 +26,49 @@\n   }\n }\n \n+resource \"aws_s3_bucket_server_side_encryption_configuration\" \"financial_records_enc\" {\n+  bucket = aws_s3_bucket.financial_records.id\n+\n+  rule {\n+    apply_server_side_encryption_by_default {\n+      sse_algorithm = \"AES256\"\n+    }\n+  }\n+}\n+\n+resource \"aws_s3_bucket_versioning\" \"financial_records_ver\" {\n+  bucket = aws_s3_bucket.financial_records.id\n+\n+  versioning_configuration {\n+    status = \"Enabled\"\n+  }\n+}\n+\n+resource \"aws_s3_bucket_public_access_block\" \"financial_records_pab\" {\n+  bucket = aws_s3_bucket.financial_records.id\n+\n+  block_public_acls       = true\n+  block_public_policy     = true\n+  ignore_public_acls      = true\n+  restrict_public_buckets = true\n+}\n+\n # ------------------------------------------------------------------------------\n-# 2. Network Security Weakness: Overly Broad Administrative Ingress\n-# Misconfigurations:\n-#  - Port 22 (SSH) open to entire internet (0.0.0.0/0)\n+# 2. Network Security Hardened: Scoped Bastion Ingress\n+# Fixes Applied:\n+#  - Restrict port 22 (SSH) strictly to internal corporate VPN CIDR (10.10.4.0/24)\n+#  - No exposure to 0.0.0.0/0\n # ------------------------------------------------------------------------------\n resource \"aws_security_group\" \"bastion_ingress_sg\" {\n   name        = \"corp-bastion-sg\"\n-  description = \"Production bastion ingress security group\"\n+  description = \"Production bastion ingress security group - Hardened\"\n \n   ingress {\n-    description = \"Unrestricted administrative SSH access\"\n+    description = \"Restricted administrative SSH access via Corporate VPN\"\n     from_port   = 22\n     to_port     = 22\n     protocol    = \"tcp\"\n-    cidr_blocks = [\"0.0.0.0/0\"]\n+    cidr_blocks = [\"10.10.4.0/24\"]\n   }\n \n   egress {\n@@ -52,40 +80,46 @@\n }\n \n # ------------------------------------------------------------------------------\n-# 3. Identity & Access Weakness: Overly Permissive IAM Policy\n-# Misconfigurations:\n-#  - Wildcard Action \"*\" and Wildcard Resource \"*\" (Superuser Admin Access)\n-#  - Privilege escalation capabilities\n+# 3. Identity & Access Hardened: Scoped Least-Privilege IAM Policy\n+# Fixes Applied:\n+#  - Specific actions (s3:GetObject, s3:PutObject)\n+#  - Specific resource ARN (arn:aws:s3:::corp-financial-records-prod/*)\n+#  - No wildcard actions or admin privileges\n # ------------------------------------------------------------------------------\n resource \"aws_iam_policy\" \"developer_full_admin\" {\n-  name        = \"DeveloperElevatedAccessPolicy\"\n-  description = \"Excessive developer privileges\"\n+  name        = \"DeveloperScopedAccessPolicy\"\n+  description = \"Principle of least privilege application policy\"\n \n   policy = jsonencode({\n     Version = \"2012-10-17\"\n     Statement = [\n       {\n-        Sid      = \"AllowAllActionsAcrossAccount\"\n+        Sid      = \"AllowScopedStorageReadWrite\"\n         Effect   = \"Allow\"\n-        Action   = \"*\"\n-        Resource = \"*\"\n+        Action   = [\n+          \"s3:GetObject\",\n+          \"s3:PutObject\"\n+        ]\n+        Resource = \"arn:aws:s3:::corp-financial-records-prod/*\"\n       }\n     ]\n   })\n }\n \n # ------------------------------------------------------------------------------\n-# 4. Logging & Monitoring Weakness: Disabled CloudTrail & Missing CMK\n-# Misconfigurations:\n-#  - enable_logging = false\n-#  - Missing kms_key_id\n-#  - is_multi_region_trail = false\n+# 4. Logging & Monitoring Hardened: Fully Active Multi-Region KMS Trail\n+# Fixes Applied:\n+#  - enable_logging = true\n+#  - is_multi_region_trail = true\n+#  - kms_key_id configured\n+#  - Log file validation enabled\n # ------------------------------------------------------------------------------\n resource \"aws_cloudtrail\" \"core_audit_trail\" {\n   name                          = \"corp-main-audit-trail\"\n   s3_bucket_name                = \"corp-audit-logs-archive\"\n+  kms_key_id                    = \"arn:aws:kms:us-east-1:123456789012:key/12345678-1234-1234-1234-123456789abc\"\n   include_global_service_events = true\n-  is_multi_region_trail         = false\n-  enable_logging                = false\n-  enable_log_file_validation    = false\n+  is_multi_region_trail         = true\n+  enable_logging                = true\n+  enable_log_file_validation    = true\n }\n"
+    },
+    {
+      "rule_id": "CS-TF-S3-004",
+      "rule_name": "S3 Public Access Block Missing or Permissive",
+      "resource_address": "aws_s3_bucket.financial_records",
+      "original_severity": "HIGH",
+      "remediation_status": "FIXED",
+      "explanation": "Verified: S3 Public Access Block Missing or Permissive is completely resolved in the remediated configuration.",
+      "original_finding": {
+        "rule_id": "CS-TF-S3-004",
+        "rule_name": "S3 Public Access Block Missing or Permissive",
+        "description": "S3 bucket lacks an associated `aws_s3_bucket_public_access_block` resource with all 4 protections enabled.",
+        "severity": "HIGH",
+        "category": "STORAGE",
+        "affected_resource": "aws_s3_bucket.financial_records",
+        "resource_type": "aws_s3_bucket",
+        "resource_name": "financial_records",
+        "source_file": "vulnerable.tf",
+        "resource_address": "aws_s3_bucket.financial_records",
+        "line_start": 18,
+        "line_end": 27,
+        "evidence": {
+          "public_access_block_found": false
+        },
+        "evidence_text": "No associated aws_s3_bucket_public_access_block found for bucket.",
+        "security_impact": "Without public access blocks, future policy or ACL changes can inadvertently expose the bucket publicly.",
+        "recommended_remediation": "Create an `aws_s3_bucket_public_access_block` resource setting `block_public_acls = true`, `block_public_policy = true`, `ignore_public_acls = true`, and `restrict_public_buckets = true`.",
+        "references": [
+          "CIS AWS Foundations Benchmark v1.4.0 (2.1.5)",
+          "AWS Well-Architected Framework Security Pillar"
+        ],
+        "confidence": "HIGH",
+        "limitations": "Evaluates static HCL resource definitions.",
+        "status": "CONFIRMED"
+      },
+      "remediated_finding": null,
+      "diff_summary": "--- vulnerable.tf\n+++ remediated.tf\n@@ -1,6 +1,6 @@\n # ==============================================================================\n-# CloudSentry Signature Scenario: Operation Exposed Cloud (Vulnerable Baseline)\n-# WARNING: SYNTHETIC DEMONSTRATION FILE - DO NOT DEPLOY TO PRODUCTION\n+# CloudSentry Signature Scenario: Operation Exposed Cloud (Remediated Baseline)\n+# VERIFIED REMEDIATION CONFIGURATION - STRICT LEAST PRIVILEGE & DEFENSE-IN-DEPTH\n # ==============================================================================\n \n terraform {\n@@ -8,16 +8,16 @@\n }\n \n # ------------------------------------------------------------------------------\n-# 1. Storage Security Weakness: Exposed S3 Bucket\n-# Misconfigurations:\n-#  - Public-read ACL allows anonymous object listing/reading\n-#  - Server-side encryption missing\n-#  - Versioning disabled\n-#  - Public Access Block missing\n+# 1. Storage Security Hardened: Private, Encrypted, Versioned S3 Bucket\n+# Fixes Applied:\n+#  - acl = \"private\"\n+#  - Default server-side encryption enabled (AES256)\n+#  - Bucket versioning enabled\n+#  - Strict Public Access Block enforced\n # ------------------------------------------------------------------------------\n resource \"aws_s3_bucket\" \"financial_records\" {\n   bucket = \"corp-financial-records-prod\"\n-  acl    = \"public-read\"\n+  acl    = \"private\"\n \n   tags = {\n     Environment = \"Production\"\n@@ -26,21 +26,49 @@\n   }\n }\n \n+resource \"aws_s3_bucket_server_side_encryption_configuration\" \"financial_records_enc\" {\n+  bucket = aws_s3_bucket.financial_records.id\n+\n+  rule {\n+    apply_server_side_encryption_by_default {\n+      sse_algorithm = \"AES256\"\n+    }\n+  }\n+}\n+\n+resource \"aws_s3_bucket_versioning\" \"financial_records_ver\" {\n+  bucket = aws_s3_bucket.financial_records.id\n+\n+  versioning_configuration {\n+    status = \"Enabled\"\n+  }\n+}\n+\n+resource \"aws_s3_bucket_public_access_block\" \"financial_records_pab\" {\n+  bucket = aws_s3_bucket.financial_records.id\n+\n+  block_public_acls       = true\n+  block_public_policy     = true\n+  ignore_public_acls      = true\n+  restrict_public_buckets = true\n+}\n+\n # ------------------------------------------------------------------------------\n-# 2. Network Security Weakness: Overly Broad Administrative Ingress\n-# Misconfigurations:\n-#  - Port 22 (SSH) open to entire internet (0.0.0.0/0)\n+# 2. Network Security Hardened: Scoped Bastion Ingress\n+# Fixes Applied:\n+#  - Restrict port 22 (SSH) strictly to internal corporate VPN CIDR (10.10.4.0/24)\n+#  - No exposure to 0.0.0.0/0\n # ------------------------------------------------------------------------------\n resource \"aws_security_group\" \"bastion_ingress_sg\" {\n   name        = \"corp-bastion-sg\"\n-  description = \"Production bastion ingress security group\"\n+  description = \"Production bastion ingress security group - Hardened\"\n \n   ingress {\n-    description = \"Unrestricted administrative SSH access\"\n+    description = \"Restricted administrative SSH access via Corporate VPN\"\n     from_port   = 22\n     to_port     = 22\n     protocol    = \"tcp\"\n-    cidr_blocks = [\"0.0.0.0/0\"]\n+    cidr_blocks = [\"10.10.4.0/24\"]\n   }\n \n   egress {\n@@ -52,40 +80,46 @@\n }\n \n # ------------------------------------------------------------------------------\n-# 3. Identity & Access Weakness: Overly Permissive IAM Policy\n-# Misconfigurations:\n-#  - Wildcard Action \"*\" and Wildcard Resource \"*\" (Superuser Admin Access)\n-#  - Privilege escalation capabilities\n+# 3. Identity & Access Hardened: Scoped Least-Privilege IAM Policy\n+# Fixes Applied:\n+#  - Specific actions (s3:GetObject, s3:PutObject)\n+#  - Specific resource ARN (arn:aws:s3:::corp-financial-records-prod/*)\n+#  - No wildcard actions or admin privileges\n # ------------------------------------------------------------------------------\n resource \"aws_iam_policy\" \"developer_full_admin\" {\n-  name        = \"DeveloperElevatedAccessPolicy\"\n-  description = \"Excessive developer privileges\"\n+  name        = \"DeveloperScopedAccessPolicy\"\n+  description = \"Principle of least privilege application policy\"\n \n   policy = jsonencode({\n     Version = \"2012-10-17\"\n     Statement = [\n       {\n-        Sid      = \"AllowAllActionsAcrossAccount\"\n+        Sid      = \"AllowScopedStorageReadWrite\"\n         Effect   = \"Allow\"\n-        Action   = \"*\"\n-        Resource = \"*\"\n+        Action   = [\n+          \"s3:GetObject\",\n+          \"s3:PutObject\"\n+        ]\n+        Resource = \"arn:aws:s3:::corp-financial-records-prod/*\"\n       }\n     ]\n   })\n }\n \n # ------------------------------------------------------------------------------\n-# 4. Logging & Monitoring Weakness: Disabled CloudTrail & Missing CMK\n-# Misconfigurations:\n-#  - enable_logging = false\n-#  - Missing kms_key_id\n-#  - is_multi_region_trail = false\n+# 4. Logging & Monitoring Hardened: Fully Active Multi-Region KMS Trail\n+# Fixes Applied:\n+#  - enable_logging = true\n+#  - is_multi_region_trail = true\n+#  - kms_key_id configured\n+#  - Log file validation enabled\n # ------------------------------------------------------------------------------\n resource \"aws_cloudtrail\" \"core_audit_trail\" {\n   name                          = \"corp-main-audit-trail\"\n   s3_bucket_name                = \"corp-audit-logs-archive\"\n+  kms_key_id                    = \"arn:aws:kms:us-east-1:123456789012:key/12345678-1234-1234-1234-123456789abc\"\n   include_global_service_events = true\n-  is_multi_region_trail         = false\n-  enable_logging                = false\n-  enable_log_file_validation    = false\n+  is_multi_region_trail         = true\n+  enable_logging                = true\n+  enable_log_file_validation    = true\n }\n"
+    },
+    {
+      "rule_id": "CS-TF-LOG-003",
+      "rule_name": "CloudTrail Multi-Region Logging Disabled",
+      "resource_address": "aws_cloudtrail.core_audit_trail",
+      "original_severity": "HIGH",
+      "remediation_status": "FIXED",
+      "explanation": "Verified: CloudTrail Multi-Region Logging Disabled is completely resolved in the remediated configuration.",
+      "original_finding": {
+        "rule_id": "CS-TF-LOG-003",
+        "rule_name": "CloudTrail Multi-Region Logging Disabled",
+        "description": "CloudTrail is restricted to a single region, allowing unmonitored activity in other regions.",
+        "severity": "HIGH",
+        "category": "LOGGING",
+        "affected_resource": "aws_cloudtrail.core_audit_trail",
+        "resource_type": "aws_cloudtrail",
+        "resource_name": "core_audit_trail",
+        "source_file": "vulnerable.tf",
+        "resource_address": "aws_cloudtrail.core_audit_trail",
+        "line_start": 84,
+        "line_end": 91,
+        "evidence": {
+          "is_multi_region_trail": false
+        },
+        "evidence_text": "CloudTrail attribute 'is_multi_region_trail' is set to false.",
+        "security_impact": "Attackers can operate undetected in non-default AWS regions where logging is inactive.",
+        "recommended_remediation": "Set `is_multi_region_trail = true` on the `aws_cloudtrail` resource.",
+        "references": [
+          "CIS AWS Foundations Benchmark v1.4.0 (3.1)",
+          "NIST 800-53 AU-3 Content of Audit Records"
+        ],
+        "confidence": "HIGH",
+        "limitations": "Evaluates static HCL resource definitions.",
+        "status": "CONFIRMED"
+      },
+      "remediated_finding": null,
+      "diff_summary": "--- vulnerable.tf\n+++ remediated.tf\n@@ -1,6 +1,6 @@\n # ==============================================================================\n-# CloudSentry Signature Scenario: Operation Exposed Cloud (Vulnerable Baseline)\n-# WARNING: SYNTHETIC DEMONSTRATION FILE - DO NOT DEPLOY TO PRODUCTION\n+# CloudSentry Signature Scenario: Operation Exposed Cloud (Remediated Baseline)\n+# VERIFIED REMEDIATION CONFIGURATION - STRICT LEAST PRIVILEGE & DEFENSE-IN-DEPTH\n # ==============================================================================\n \n terraform {\n@@ -8,16 +8,16 @@\n }\n \n # ------------------------------------------------------------------------------\n-# 1. Storage Security Weakness: Exposed S3 Bucket\n-# Misconfigurations:\n-#  - Public-read ACL allows anonymous object listing/reading\n-#  - Server-side encryption missing\n-#  - Versioning disabled\n-#  - Public Access Block missing\n+# 1. Storage Security Hardened: Private, Encrypted, Versioned S3 Bucket\n+# Fixes Applied:\n+#  - acl = \"private\"\n+#  - Default server-side encryption enabled (AES256)\n+#  - Bucket versioning enabled\n+#  - Strict Public Access Block enforced\n # ------------------------------------------------------------------------------\n resource \"aws_s3_bucket\" \"financial_records\" {\n   bucket = \"corp-financial-records-prod\"\n-  acl    = \"public-read\"\n+  acl    = \"private\"\n \n   tags = {\n     Environment = \"Production\"\n@@ -26,21 +26,49 @@\n   }\n }\n \n+resource \"aws_s3_bucket_server_side_encryption_configuration\" \"financial_records_enc\" {\n+  bucket = aws_s3_bucket.financial_records.id\n+\n+  rule {\n+    apply_server_side_encryption_by_default {\n+      sse_algorithm = \"AES256\"\n+    }\n+  }\n+}\n+\n+resource \"aws_s3_bucket_versioning\" \"financial_records_ver\" {\n+  bucket = aws_s3_bucket.financial_records.id\n+\n+  versioning_configuration {\n+    status = \"Enabled\"\n+  }\n+}\n+\n+resource \"aws_s3_bucket_public_access_block\" \"financial_records_pab\" {\n+  bucket = aws_s3_bucket.financial_records.id\n+\n+  block_public_acls       = true\n+  block_public_policy     = true\n+  ignore_public_acls      = true\n+  restrict_public_buckets = true\n+}\n+\n # ------------------------------------------------------------------------------\n-# 2. Network Security Weakness: Overly Broad Administrative Ingress\n-# Misconfigurations:\n-#  - Port 22 (SSH) open to entire internet (0.0.0.0/0)\n+# 2. Network Security Hardened: Scoped Bastion Ingress\n+# Fixes Applied:\n+#  - Restrict port 22 (SSH) strictly to internal corporate VPN CIDR (10.10.4.0/24)\n+#  - No exposure to 0.0.0.0/0\n # ------------------------------------------------------------------------------\n resource \"aws_security_group\" \"bastion_ingress_sg\" {\n   name        = \"corp-bastion-sg\"\n-  description = \"Production bastion ingress security group\"\n+  description = \"Production bastion ingress security group - Hardened\"\n \n   ingress {\n-    description = \"Unrestricted administrative SSH access\"\n+    description = \"Restricted administrative SSH access via Corporate VPN\"\n     from_port   = 22\n     to_port     = 22\n     protocol    = \"tcp\"\n-    cidr_blocks = [\"0.0.0.0/0\"]\n+    cidr_blocks = [\"10.10.4.0/24\"]\n   }\n \n   egress {\n@@ -52,40 +80,46 @@\n }\n \n # ------------------------------------------------------------------------------\n-# 3. Identity & Access Weakness: Overly Permissive IAM Policy\n-# Misconfigurations:\n-#  - Wildcard Action \"*\" and Wildcard Resource \"*\" (Superuser Admin Access)\n-#  - Privilege escalation capabilities\n+# 3. Identity & Access Hardened: Scoped Least-Privilege IAM Policy\n+# Fixes Applied:\n+#  - Specific actions (s3:GetObject, s3:PutObject)\n+#  - Specific resource ARN (arn:aws:s3:::corp-financial-records-prod/*)\n+#  - No wildcard actions or admin privileges\n # ------------------------------------------------------------------------------\n resource \"aws_iam_policy\" \"developer_full_admin\" {\n-  name        = \"DeveloperElevatedAccessPolicy\"\n-  description = \"Excessive developer privileges\"\n+  name        = \"DeveloperScopedAccessPolicy\"\n+  description = \"Principle of least privilege application policy\"\n \n   policy = jsonencode({\n     Version = \"2012-10-17\"\n     Statement = [\n       {\n-        Sid      = \"AllowAllActionsAcrossAccount\"\n+        Sid      = \"AllowScopedStorageReadWrite\"\n         Effect   = \"Allow\"\n-        Action   = \"*\"\n-        Resource = \"*\"\n+        Action   = [\n+          \"s3:GetObject\",\n+          \"s3:PutObject\"\n+        ]\n+        Resource = \"arn:aws:s3:::corp-financial-records-prod/*\"\n       }\n     ]\n   })\n }\n \n # ------------------------------------------------------------------------------\n-# 4. Logging & Monitoring Weakness: Disabled CloudTrail & Missing CMK\n-# Misconfigurations:\n-#  - enable_logging = false\n-#  - Missing kms_key_id\n-#  - is_multi_region_trail = false\n+# 4. Logging & Monitoring Hardened: Fully Active Multi-Region KMS Trail\n+# Fixes Applied:\n+#  - enable_logging = true\n+#  - is_multi_region_trail = true\n+#  - kms_key_id configured\n+#  - Log file validation enabled\n # ------------------------------------------------------------------------------\n resource \"aws_cloudtrail\" \"core_audit_trail\" {\n   name                          = \"corp-main-audit-trail\"\n   s3_bucket_name                = \"corp-audit-logs-archive\"\n+  kms_key_id                    = \"arn:aws:kms:us-east-1:123456789012:key/12345678-1234-1234-1234-123456789abc\"\n   include_global_service_events = true\n-  is_multi_region_trail         = false\n-  enable_logging                = false\n-  enable_log_file_validation    = false\n+  is_multi_region_trail         = true\n+  enable_logging                = true\n+  enable_log_file_validation    = true\n }\n"
+    },
+    {
+      "rule_id": "CS-TF-S3-003",
+      "rule_name": "S3 Bucket Versioning Disabled or Missing",
+      "resource_address": "aws_s3_bucket.financial_records",
+      "original_severity": "MEDIUM",
+      "remediation_status": "FIXED",
+      "explanation": "Verified: S3 Bucket Versioning Disabled or Missing is completely resolved in the remediated configuration.",
+      "original_finding": {
+        "rule_id": "CS-TF-S3-003",
+        "rule_name": "S3 Bucket Versioning Disabled or Missing",
+        "description": "S3 bucket does not have object versioning enabled, risking accidental deletion or tampering.",
+        "severity": "MEDIUM",
+        "category": "STORAGE",
+        "affected_resource": "aws_s3_bucket.financial_records",
+        "resource_type": "aws_s3_bucket",
+        "resource_name": "financial_records",
+        "source_file": "vulnerable.tf",
+        "resource_address": "aws_s3_bucket.financial_records",
+        "line_start": 18,
+        "line_end": 27,
+        "evidence": {
+          "versioning_enabled": false
+        },
+        "evidence_text": "S3 bucket does not have versioning enabled inline or via aws_s3_bucket_versioning.",
+        "security_impact": "Lack of versioning impairs recovery from accidental object deletion or ransomware overwriting.",
+        "recommended_remediation": "Enable versioning via `aws_s3_bucket_versioning` resource with `status = \"Enabled\"` or inline `versioning { enabled = true }`.",
+        "references": [
+          "AWS S3 Best Practices - Versioning",
+          "CIS AWS Foundations Benchmark v1.4.0 (2.1.3)"
+        ],
+        "confidence": "HIGH",
+        "limitations": "Evaluates static HCL resource definitions.",
+        "status": "CONFIRMED"
+      },
+      "remediated_finding": null,
+      "diff_summary": "--- vulnerable.tf\n+++ remediated.tf\n@@ -1,6 +1,6 @@\n # ==============================================================================\n-# CloudSentry Signature Scenario: Operation Exposed Cloud (Vulnerable Baseline)\n-# WARNING: SYNTHETIC DEMONSTRATION FILE - DO NOT DEPLOY TO PRODUCTION\n+# CloudSentry Signature Scenario: Operation Exposed Cloud (Remediated Baseline)\n+# VERIFIED REMEDIATION CONFIGURATION - STRICT LEAST PRIVILEGE & DEFENSE-IN-DEPTH\n # ==============================================================================\n \n terraform {\n@@ -8,16 +8,16 @@\n }\n \n # ------------------------------------------------------------------------------\n-# 1. Storage Security Weakness: Exposed S3 Bucket\n-# Misconfigurations:\n-#  - Public-read ACL allows anonymous object listing/reading\n-#  - Server-side encryption missing\n-#  - Versioning disabled\n-#  - Public Access Block missing\n+# 1. Storage Security Hardened: Private, Encrypted, Versioned S3 Bucket\n+# Fixes Applied:\n+#  - acl = \"private\"\n+#  - Default server-side encryption enabled (AES256)\n+#  - Bucket versioning enabled\n+#  - Strict Public Access Block enforced\n # ------------------------------------------------------------------------------\n resource \"aws_s3_bucket\" \"financial_records\" {\n   bucket = \"corp-financial-records-prod\"\n-  acl    = \"public-read\"\n+  acl    = \"private\"\n \n   tags = {\n     Environment = \"Production\"\n@@ -26,21 +26,49 @@\n   }\n }\n \n+resource \"aws_s3_bucket_server_side_encryption_configuration\" \"financial_records_enc\" {\n+  bucket = aws_s3_bucket.financial_records.id\n+\n+  rule {\n+    apply_server_side_encryption_by_default {\n+      sse_algorithm = \"AES256\"\n+    }\n+  }\n+}\n+\n+resource \"aws_s3_bucket_versioning\" \"financial_records_ver\" {\n+  bucket = aws_s3_bucket.financial_records.id\n+\n+  versioning_configuration {\n+    status = \"Enabled\"\n+  }\n+}\n+\n+resource \"aws_s3_bucket_public_access_block\" \"financial_records_pab\" {\n+  bucket = aws_s3_bucket.financial_records.id\n+\n+  block_public_acls       = true\n+  block_public_policy     = true\n+  ignore_public_acls      = true\n+  restrict_public_buckets = true\n+}\n+\n # ------------------------------------------------------------------------------\n-# 2. Network Security Weakness: Overly Broad Administrative Ingress\n-# Misconfigurations:\n-#  - Port 22 (SSH) open to entire internet (0.0.0.0/0)\n+# 2. Network Security Hardened: Scoped Bastion Ingress\n+# Fixes Applied:\n+#  - Restrict port 22 (SSH) strictly to internal corporate VPN CIDR (10.10.4.0/24)\n+#  - No exposure to 0.0.0.0/0\n # ------------------------------------------------------------------------------\n resource \"aws_security_group\" \"bastion_ingress_sg\" {\n   name        = \"corp-bastion-sg\"\n-  description = \"Production bastion ingress security group\"\n+  description = \"Production bastion ingress security group - Hardened\"\n \n   ingress {\n-    description = \"Unrestricted administrative SSH access\"\n+    description = \"Restricted administrative SSH access via Corporate VPN\"\n     from_port   = 22\n     to_port     = 22\n     protocol    = \"tcp\"\n-    cidr_blocks = [\"0.0.0.0/0\"]\n+    cidr_blocks = [\"10.10.4.0/24\"]\n   }\n \n   egress {\n@@ -52,40 +80,46 @@\n }\n \n # ------------------------------------------------------------------------------\n-# 3. Identity & Access Weakness: Overly Permissive IAM Policy\n-# Misconfigurations:\n-#  - Wildcard Action \"*\" and Wildcard Resource \"*\" (Superuser Admin Access)\n-#  - Privilege escalation capabilities\n+# 3. Identity & Access Hardened: Scoped Least-Privilege IAM Policy\n+# Fixes Applied:\n+#  - Specific actions (s3:GetObject, s3:PutObject)\n+#  - Specific resource ARN (arn:aws:s3:::corp-financial-records-prod/*)\n+#  - No wildcard actions or admin privileges\n # ------------------------------------------------------------------------------\n resource \"aws_iam_policy\" \"developer_full_admin\" {\n-  name        = \"DeveloperElevatedAccessPolicy\"\n-  description = \"Excessive developer privileges\"\n+  name        = \"DeveloperScopedAccessPolicy\"\n+  description = \"Principle of least privilege application policy\"\n \n   policy = jsonencode({\n     Version = \"2012-10-17\"\n     Statement = [\n       {\n-        Sid      = \"AllowAllActionsAcrossAccount\"\n+        Sid      = \"AllowScopedStorageReadWrite\"\n         Effect   = \"Allow\"\n-        Action   = \"*\"\n-        Resource = \"*\"\n+        Action   = [\n+          \"s3:GetObject\",\n+          \"s3:PutObject\"\n+        ]\n+        Resource = \"arn:aws:s3:::corp-financial-records-prod/*\"\n       }\n     ]\n   })\n }\n \n # ------------------------------------------------------------------------------\n-# 4. Logging & Monitoring Weakness: Disabled CloudTrail & Missing CMK\n-# Misconfigurations:\n-#  - enable_logging = false\n-#  - Missing kms_key_id\n-#  - is_multi_region_trail = false\n+# 4. Logging & Monitoring Hardened: Fully Active Multi-Region KMS Trail\n+# Fixes Applied:\n+#  - enable_logging = true\n+#  - is_multi_region_trail = true\n+#  - kms_key_id configured\n+#  - Log file validation enabled\n # ------------------------------------------------------------------------------\n resource \"aws_cloudtrail\" \"core_audit_trail\" {\n   name                          = \"corp-main-audit-trail\"\n   s3_bucket_name                = \"corp-audit-logs-archive\"\n+  kms_key_id                    = \"arn:aws:kms:us-east-1:123456789012:key/12345678-1234-1234-1234-123456789abc\"\n   include_global_service_events = true\n-  is_multi_region_trail         = false\n-  enable_logging                = false\n-  enable_log_file_validation    = false\n+  is_multi_region_trail         = true\n+  enable_logging                = true\n+  enable_log_file_validation    = true\n }\n"
+    },
+    {
+      "rule_id": "CS-TF-LOG-002",
+      "rule_name": "CloudTrail Log Files Not Encrypted with KMS CMK",
+      "resource_address": "aws_cloudtrail.core_audit_trail",
+      "original_severity": "MEDIUM",
+      "remediation_status": "FIXED",
+      "explanation": "Verified: CloudTrail Log Files Not Encrypted with KMS CMK is completely resolved in the remediated configuration.",
+      "original_finding": {
+        "rule_id": "CS-TF-LOG-002",
+        "rule_name": "CloudTrail Log Files Not Encrypted with KMS CMK",
+        "description": "CloudTrail trail does not specify `kms_key_id`, relying only on default S3 server encryption.",
+        "severity": "MEDIUM",
+        "category": "LOGGING",
+        "affected_resource": "aws_cloudtrail.core_audit_trail",
+        "resource_type": "aws_cloudtrail",
+        "resource_name": "core_audit_trail",
+        "source_file": "vulnerable.tf",
+        "resource_address": "aws_cloudtrail.core_audit_trail",
+        "line_start": 84,
+        "line_end": 91,
+        "evidence": {
+          "kms_key_id": null
+        },
+        "evidence_text": "CloudTrail resource is missing 'kms_key_id' parameter.",
+        "security_impact": "Without KMS CMK encryption, dual-layer access control and key rotation policies cannot be enforced on audit logs.",
+        "recommended_remediation": "Configure `kms_key_id` referencing a KMS Customer Managed Key on the `aws_cloudtrail` resource.",
+        "references": [
+          "CIS AWS Foundations Benchmark v1.4.0 (3.7)",
+          "NIST 800-53 SC-13 Cryptographic Protection"
+        ],
+        "confidence": "HIGH",
+        "limitations": "Evaluates static HCL resource definitions.",
+        "status": "CONFIRMED"
+      },
+      "remediated_finding": null,
+      "diff_summary": "--- vulnerable.tf\n+++ remediated.tf\n@@ -1,6 +1,6 @@\n # ==============================================================================\n-# CloudSentry Signature Scenario: Operation Exposed Cloud (Vulnerable Baseline)\n-# WARNING: SYNTHETIC DEMONSTRATION FILE - DO NOT DEPLOY TO PRODUCTION\n+# CloudSentry Signature Scenario: Operation Exposed Cloud (Remediated Baseline)\n+# VERIFIED REMEDIATION CONFIGURATION - STRICT LEAST PRIVILEGE & DEFENSE-IN-DEPTH\n # ==============================================================================\n \n terraform {\n@@ -8,16 +8,16 @@\n }\n \n # ------------------------------------------------------------------------------\n-# 1. Storage Security Weakness: Exposed S3 Bucket\n-# Misconfigurations:\n-#  - Public-read ACL allows anonymous object listing/reading\n-#  - Server-side encryption missing\n-#  - Versioning disabled\n-#  - Public Access Block missing\n+# 1. Storage Security Hardened: Private, Encrypted, Versioned S3 Bucket\n+# Fixes Applied:\n+#  - acl = \"private\"\n+#  - Default server-side encryption enabled (AES256)\n+#  - Bucket versioning enabled\n+#  - Strict Public Access Block enforced\n # ------------------------------------------------------------------------------\n resource \"aws_s3_bucket\" \"financial_records\" {\n   bucket = \"corp-financial-records-prod\"\n-  acl    = \"public-read\"\n+  acl    = \"private\"\n \n   tags = {\n     Environment = \"Production\"\n@@ -26,21 +26,49 @@\n   }\n }\n \n+resource \"aws_s3_bucket_server_side_encryption_configuration\" \"financial_records_enc\" {\n+  bucket = aws_s3_bucket.financial_records.id\n+\n+  rule {\n+    apply_server_side_encryption_by_default {\n+      sse_algorithm = \"AES256\"\n+    }\n+  }\n+}\n+\n+resource \"aws_s3_bucket_versioning\" \"financial_records_ver\" {\n+  bucket = aws_s3_bucket.financial_records.id\n+\n+  versioning_configuration {\n+    status = \"Enabled\"\n+  }\n+}\n+\n+resource \"aws_s3_bucket_public_access_block\" \"financial_records_pab\" {\n+  bucket = aws_s3_bucket.financial_records.id\n+\n+  block_public_acls       = true\n+  block_public_policy     = true\n+  ignore_public_acls      = true\n+  restrict_public_buckets = true\n+}\n+\n # ------------------------------------------------------------------------------\n-# 2. Network Security Weakness: Overly Broad Administrative Ingress\n-# Misconfigurations:\n-#  - Port 22 (SSH) open to entire internet (0.0.0.0/0)\n+# 2. Network Security Hardened: Scoped Bastion Ingress\n+# Fixes Applied:\n+#  - Restrict port 22 (SSH) strictly to internal corporate VPN CIDR (10.10.4.0/24)\n+#  - No exposure to 0.0.0.0/0\n # ------------------------------------------------------------------------------\n resource \"aws_security_group\" \"bastion_ingress_sg\" {\n   name        = \"corp-bastion-sg\"\n-  description = \"Production bastion ingress security group\"\n+  description = \"Production bastion ingress security group - Hardened\"\n \n   ingress {\n-    description = \"Unrestricted administrative SSH access\"\n+    description = \"Restricted administrative SSH access via Corporate VPN\"\n     from_port   = 22\n     to_port     = 22\n     protocol    = \"tcp\"\n-    cidr_blocks = [\"0.0.0.0/0\"]\n+    cidr_blocks = [\"10.10.4.0/24\"]\n   }\n \n   egress {\n@@ -52,40 +80,46 @@\n }\n \n # ------------------------------------------------------------------------------\n-# 3. Identity & Access Weakness: Overly Permissive IAM Policy\n-# Misconfigurations:\n-#  - Wildcard Action \"*\" and Wildcard Resource \"*\" (Superuser Admin Access)\n-#  - Privilege escalation capabilities\n+# 3. Identity & Access Hardened: Scoped Least-Privilege IAM Policy\n+# Fixes Applied:\n+#  - Specific actions (s3:GetObject, s3:PutObject)\n+#  - Specific resource ARN (arn:aws:s3:::corp-financial-records-prod/*)\n+#  - No wildcard actions or admin privileges\n # ------------------------------------------------------------------------------\n resource \"aws_iam_policy\" \"developer_full_admin\" {\n-  name        = \"DeveloperElevatedAccessPolicy\"\n-  description = \"Excessive developer privileges\"\n+  name        = \"DeveloperScopedAccessPolicy\"\n+  description = \"Principle of least privilege application policy\"\n \n   policy = jsonencode({\n     Version = \"2012-10-17\"\n     Statement = [\n       {\n-        Sid      = \"AllowAllActionsAcrossAccount\"\n+        Sid      = \"AllowScopedStorageReadWrite\"\n         Effect   = \"Allow\"\n-        Action   = \"*\"\n-        Resource = \"*\"\n+        Action   = [\n+          \"s3:GetObject\",\n+          \"s3:PutObject\"\n+        ]\n+        Resource = \"arn:aws:s3:::corp-financial-records-prod/*\"\n       }\n     ]\n   })\n }\n \n # ------------------------------------------------------------------------------\n-# 4. Logging & Monitoring Weakness: Disabled CloudTrail & Missing CMK\n-# Misconfigurations:\n-#  - enable_logging = false\n-#  - Missing kms_key_id\n-#  - is_multi_region_trail = false\n+# 4. Logging & Monitoring Hardened: Fully Active Multi-Region KMS Trail\n+# Fixes Applied:\n+#  - enable_logging = true\n+#  - is_multi_region_trail = true\n+#  - kms_key_id configured\n+#  - Log file validation enabled\n # ------------------------------------------------------------------------------\n resource \"aws_cloudtrail\" \"core_audit_trail\" {\n   name                          = \"corp-main-audit-trail\"\n   s3_bucket_name                = \"corp-audit-logs-archive\"\n+  kms_key_id                    = \"arn:aws:kms:us-east-1:123456789012:key/12345678-1234-1234-1234-123456789abc\"\n   include_global_service_events = true\n-  is_multi_region_trail         = false\n-  enable_logging                = false\n-  enable_log_file_validation    = false\n+  is_multi_region_trail         = true\n+  enable_logging                = true\n+  enable_log_file_validation    = true\n }\n"
+    }
+  ],
+  "limitations_and_disclaimers": [
+    "Analysis performed in an offline sandbox without live AWS API calls.",
+    "Terraform evaluations inspect static HCL AST; dynamic external states are not evaluated.",
+    "CloudTrail detections are heuristic rules evaluated over provided JSON samples."
+  ]
+}
