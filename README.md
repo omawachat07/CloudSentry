@@ -12,7 +12,16 @@
 
 Unlike superficial dashboards with hardcoded findings, CloudSentry features genuine HCL Abstract Syntax Tree (AST) parsing, normalized UTC audit trail processing, multi-event attack sequence correlation, and independent, rule-based before-and-after remediation verification.
 
-![CloudSentry Dashboard Overview](docs/screenshots/01_overview.png)
+![CloudSentry Floating Cloud Overview](docs/screenshots/01_overview.png)
+
+### 📸 Floating Cloud Interface Showcase
+
+| View | Screen Capture | Description |
+| :--- | :--- | :--- |
+| **Tab 1: Executive Overview** | ![Overview](docs/screenshots/01_overview.png) | Floating KPI cards, preventative posture vs detective grid, MITRE attack timeline |
+| **Tab 2: Terraform AST Scanner** | ![Terraform Scanner](docs/screenshots/02_terraform_scanner.png) | Severity/search filters, finding cards, dark syntax code evidence with line numbers |
+| **Tab 4: Attack Sequence Detection** | ![Suspicious Detections](docs/screenshots/04_suspicious_detections.png) | Multi-stage correlation (T1098 / T1078.004) and supporting CloudTrail event attribution |
+| **Tab 6: Remediation Verification** | ![Remediation Verification](docs/screenshots/06_remediation_verification.png) | 100% verified status cards and unified HCL diff proof-of-fix |
 
 ---
 
@@ -51,7 +60,7 @@ Unlike superficial dashboards with hardcoded findings, CloudSentry features genu
 ## 📦 Project Structure
 
 ```
-C:\CloudSentry Project\
+CloudSentry/
 ├── cloudsentry/
 │   ├── core/              # Models, Enums (Severity, VerificationStatus), Exceptions
 │   ├── terraform/         # AST parser, line mapper, preventative rule engine
@@ -77,11 +86,12 @@ C:\CloudSentry Project\
 
 ## 🛠️ Installation & Setup
 
-CloudSentry requires **Python 3.10+** (tested on Python 3.14.8 on Windows 11).
+CloudSentry requires **Python 3.10+** (tested on Python 3.14.8).
 
 ```bash
-# 1. Navigate to project workspace
-cd "C:\CloudSentry Project"
+# 1. Clone repository
+git clone https://github.com/omawachat07/CloudSentry.git
+cd CloudSentry
 
 # 2. Install dependencies
 pip install -r requirements.txt
