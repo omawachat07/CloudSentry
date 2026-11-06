@@ -1,4 +1,4 @@
-"""Streamlit analyst interface for CloudSentry with modern Floating Cloud UI."""
+"""Streamlit analyst workbench for CloudSentry with professional cloud security design system."""
 from __future__ import annotations
 
 import json
@@ -20,287 +20,297 @@ from cloudsentry.version import __version__
 # Page Configuration
 # -----------------------------------------------------------------------------
 st.set_page_config(
-    page_title="CloudSentry | Cloud Posture & Detection",
-    page_icon="🛡️",
+    page_title="CloudSentry | Cloud Infrastructure Posture & Detection",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
 # -----------------------------------------------------------------------------
-# Floating Cloud UI Custom Styling
+# Professional Cloud Security Workbench Design System
 # -----------------------------------------------------------------------------
 st.markdown(
     """
     <style>
-    /* Global Variables & Colors */
+    @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
+
+    /* Design Tokens */
     :root {
-        --bg-primary: #F2F7FC;
-        --bg-surface: #FFFFFF;
-        --bg-soft: #E5F3FC;
-        --accent-primary: #38A9E8;
-        --accent-cyan: #27C5D8;
-        --accent-navy: #173B5E;
-        --text-main: #183047;
-        --text-secondary: #71869A;
-        --border-soft: rgba(56, 169, 232, 0.18);
-        --card-shadow: 0 4px 20px rgba(23, 59, 94, 0.05), 0 1px 3px rgba(23, 59, 94, 0.03);
-        --card-shadow-hover: 0 8px 30px rgba(56, 169, 232, 0.14), 0 2px 6px rgba(23, 59, 94, 0.04);
+        --canvas: #F1F5F8;
+        --surface: #FFFFFF;
+        --surface-secondary: #E9F0F4;
+        --sidebar-bg: #142B40;
+        --sidebar-active: #23445B;
+        --sidebar-border: #1C3A54;
+        --sidebar-text: #E9F0F4;
+        --sidebar-muted: #8795A1;
+        --brand-primary: #167887;
+        --brand-hover: #116472;
+        --text-main: #1C2B38;
+        --text-secondary: #657786;
+        --text-muted: #8795A1;
+        --border: #D9E2E8;
+        --border-subtle: #E2EBF0;
+        --critical: #A63838;
+        --critical-bg: #FDF2F2;
+        --critical-border: #F0CDCD;
+        --high: #B65C42;
+        --high-bg: #FDF5F2;
+        --high-border: #F3D2C8;
+        --medium: #A67A32;
+        --medium-bg: #FDF9F0;
+        --medium-border: #ECDDBF;
+        --informational: #3E6E91;
+        --informational-bg: #F0F6FA;
+        --informational-border: #C8DCE8;
+        --positive: #36745B;
+        --positive-bg: #F0F8F4;
+        --positive-border: #C2E2D3;
+        --panel-shadow: 0 1px 3px rgba(20, 43, 64, 0.05);
     }
 
-    /* Overall Streamlit Canvas */
+    /* Base Layout & Typography */
+    html, body, [class*="css"] {
+        font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
     .stApp {
-        background-color: var(--bg-primary);
+        background-color: var(--canvas);
         color: var(--text-main);
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     }
 
-    /* Sidebar Styling */
+    /* Sidebar Navigation */
     section[data-testid="stSidebar"] {
-        background-color: #FFFFFF;
-        border-right: 1px solid var(--border-soft);
-        box-shadow: 2px 0 16px rgba(23, 59, 94, 0.03);
+        background-color: var(--sidebar-bg);
+        border-right: 1px solid var(--sidebar-border);
+    }
+    section[data-testid="stSidebar"] h1,
+    section[data-testid="stSidebar"] h2,
+    section[data-testid="stSidebar"] h3,
+    section[data-testid="stSidebar"] p,
+    section[data-testid="stSidebar"] label,
+    section[data-testid="stSidebar"] span {
+        color: var(--sidebar-text) !important;
+    }
+    section[data-testid="stSidebar"] .stCaption,
+    section[data-testid="stSidebar"] small {
+        color: var(--sidebar-muted) !important;
+    }
+    section[data-testid="stSidebar"] hr {
+        border-color: var(--sidebar-border);
+        margin: 16px 0;
     }
 
-    /* Header Banner */
-    .cloud-hero-banner {
-        background: linear-gradient(135deg, #FFFFFF 0%, #EBF4FC 100%);
-        border: 1px solid var(--border-soft);
-        border-radius: 18px;
-        padding: 24px 28px;
-        margin-bottom: 24px;
-        box-shadow: var(--card-shadow);
-        position: relative;
-        overflow: hidden;
+    /* Sidebar Primary Action Button */
+    section[data-testid="stSidebar"] button[kind="primary"] {
+        background-color: var(--brand-primary);
+        border: 1px solid var(--brand-hover);
+        color: #FFFFFF !important;
+        font-weight: 600;
+        border-radius: 4px;
+        transition: background-color 0.15s ease;
     }
-    .cloud-hero-banner::after {
-        content: "";
-        position: absolute;
-        top: -40px;
-        right: -40px;
-        width: 140px;
-        height: 140px;
-        background: radial-gradient(circle, rgba(39, 197, 216, 0.15) 0%, rgba(56, 169, 232, 0.0) 70%);
-        border-radius: 50%;
-        pointer-events: none;
+    section[data-testid="stSidebar"] button[kind="primary"]:hover {
+        background-color: var(--brand-hover);
+        border-color: var(--brand-hover);
     }
-    .hero-title {
-        font-size: 26px;
-        font-weight: 800;
-        color: var(--accent-navy);
-        margin: 0 0 6px 0;
-        display: flex;
-        align-items: center;
-        gap: 10px;
+
+    /* Work surface panels */
+    .workbench-panel {
+        background-color: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 20px 24px;
+        margin-bottom: 20px;
+        box-shadow: var(--panel-shadow);
     }
-    .hero-subtitle {
+
+    .panel-header {
+        margin-bottom: 16px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--border-subtle);
+    }
+    .panel-title {
+        font-size: 20px;
+        font-weight: 700;
+        color: var(--text-main);
+        margin: 0 0 4px 0;
+        letter-spacing: -0.2px;
+    }
+    .panel-subtitle {
+        font-size: 13px;
         color: var(--text-secondary);
-        font-size: 14px;
         margin: 0;
     }
-    .pill-badge {
-        display: inline-block;
-        font-size: 11px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-        padding: 4px 10px;
-        border-radius: 20px;
-        background: rgba(56, 169, 232, 0.1);
-        color: var(--accent-primary);
-        border: 1px solid rgba(56, 169, 232, 0.25);
-    }
 
-    /* Floating Cards */
-    .floating-card {
-        background: rgba(255, 255, 255, 0.95);
-        border: 1px solid var(--border-soft);
-        border-radius: 16px;
-        padding: 20px;
-        margin-bottom: 18px;
-        box-shadow: var(--card-shadow);
-        transition: transform 0.2s ease, box-shadow 0.2s ease;
-    }
-    .floating-card:hover {
-        transform: translateY(-2px);
-        box-shadow: var(--card-shadow-hover);
-    }
-
-    /* Floating Metric KPI Cards */
-    .kpi-container {
+    /* Technical Summary Metric Strip */
+    .metric-strip {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-        gap: 16px;
-        margin-bottom: 24px;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 12px;
+        margin-bottom: 20px;
     }
-    .kpi-card {
-        background: #FFFFFF;
-        border: 1px solid var(--border-soft);
-        border-radius: 16px;
-        padding: 18px 20px;
-        text-align: left;
-        box-shadow: var(--card-shadow);
-        transition: transform 0.2s ease, box-shadow 0.2s ease;
-        position: relative;
-        overflow: hidden;
+    .metric-cell {
+        background-color: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        padding: 14px 16px;
+        box-shadow: var(--panel-shadow);
     }
-    .kpi-card:hover {
-        transform: translateY(-2px);
-        box-shadow: var(--card-shadow-hover);
-    }
-    .kpi-card::before {
-        content: "";
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        height: 4px;
-        background: linear-gradient(90deg, var(--accent-primary), var(--accent-cyan));
-    }
-    .kpi-val {
-        font-size: 32px;
-        font-weight: 800;
-        color: var(--accent-navy);
+    .metric-num {
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 26px;
+        font-weight: 700;
         line-height: 1.1;
         margin-bottom: 4px;
     }
-    .kpi-lbl {
-        font-size: 12px;
-        font-weight: 700;
+    .metric-label {
+        font-size: 11px;
+        font-weight: 600;
         text-transform: uppercase;
         letter-spacing: 0.6px;
         color: var(--text-secondary);
     }
+    .metric-detail {
+        font-size: 11px;
+        color: var(--text-muted);
+        margin-top: 4px;
+    }
 
-    /* Status Badges */
+    /* Status & Severity Badges */
     .status-badge {
         display: inline-flex;
         align-items: center;
-        gap: 5px;
+        font-family: "IBM Plex Mono", monospace;
         font-size: 11px;
-        font-weight: 700;
+        font-weight: 600;
         letter-spacing: 0.4px;
-        padding: 3px 10px;
-        border-radius: 16px;
+        padding: 2px 8px;
+        border-radius: 3px;
         text-transform: uppercase;
     }
     .status-crit {
-        background-color: #FDF0F2;
-        color: #D93848;
-        border: 1px solid #F7B5BD;
+        background-color: var(--critical-bg);
+        color: var(--critical);
+        border: 1px solid var(--critical-border);
     }
     .status-high {
-        background-color: #FDF4EE;
-        color: #EB7832;
-        border: 1px solid #FAC8A8;
+        background-color: var(--high-bg);
+        color: var(--high);
+        border: 1px solid var(--high-border);
     }
     .status-med {
-        background-color: #FCF8EC;
-        color: #D9941E;
-        border: 1px solid #F5DA9A;
-    }
-    .status-low {
-        background-color: #EDF5FD;
-        color: #2B88D8;
-        border: 1px solid #A8D0F8;
+        background-color: var(--medium-bg);
+        color: var(--medium);
+        border: 1px solid var(--medium-border);
     }
     .status-info {
-        background-color: #F0F4F8;
-        color: #5A738E;
-        border: 1px solid #CBD8E6;
+        background-color: var(--informational-bg);
+        color: var(--informational);
+        border: 1px solid var(--informational-border);
     }
     .status-fixed {
-        background-color: #EBF8F0;
-        color: #1D9B55;
-        border: 1px solid #9DE0BA;
+        background-color: var(--positive-bg);
+        color: var(--positive);
+        border: 1px solid var(--positive-border);
+    }
+
+    /* Technical identifiers & chips */
+    .tech-tag {
+        display: inline-block;
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 11px;
+        font-weight: 500;
+        padding: 2px 6px;
+        border-radius: 3px;
+        background-color: var(--surface-secondary);
+        color: var(--text-main);
+        border: 1px solid var(--border);
     }
 
     /* Code & Evidence Containers */
-    .evidence-box {
-        background-color: #F7FAFD;
-        border: 1px solid #D6E6F5;
-        border-left: 4px solid var(--accent-primary);
-        border-radius: 8px;
+    .code-evidence {
+        background-color: #0F1722;
+        color: #E2E8F0;
+        border: 1px solid #1E293B;
+        border-radius: 4px;
         padding: 10px 14px;
-        font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
-        font-size: 13px;
-        color: var(--accent-navy);
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 12px;
         margin: 8px 0;
-        word-break: break-word;
+        overflow-x: auto;
     }
-    .remediation-box {
-        background-color: #F2F9F5;
-        border: 1px solid #CDEBD7;
-        border-left: 4px solid #27C5D8;
-        border-radius: 8px;
-        padding: 10px 14px;
-        font-size: 13px;
-        color: #16462C;
+    .remediation-guidance {
+        background-color: var(--surface-secondary);
+        border-left: 3px solid var(--brand-primary);
+        border-radius: 0 4px 4px 0;
+        padding: 8px 12px;
+        font-size: 12px;
+        color: var(--text-main);
         margin: 8px 0;
     }
 
-    /* Refined Tab Styling */
+    /* Tabs Styling */
     div[data-testid="stTabs"] [role="tablist"] {
-        background-color: rgba(229, 243, 252, 0.6);
-        padding: 6px;
-        border-radius: 14px;
-        gap: 6px;
-        border: 1px solid rgba(56, 169, 232, 0.15);
+        background-color: var(--surface-secondary);
+        border-radius: 6px;
+        padding: 4px;
+        gap: 4px;
+        border: 1px solid var(--border);
         margin-bottom: 20px;
     }
     div[data-testid="stTabs"] [role="tab"] {
-        border-radius: 10px;
-        font-weight: 600;
-        font-size: 14px;
-        padding: 8px 18px;
+        border-radius: 4px;
+        font-weight: 500;
+        font-size: 13px;
+        padding: 6px 16px;
         color: var(--text-secondary);
         background: transparent;
-        transition: all 0.2s ease;
+        transition: all 0.15s ease;
         border: 1px solid transparent;
     }
     div[data-testid="stTabs"] [role="tab"][aria-selected="true"] {
-        background-color: #FFFFFF !important;
-        color: var(--accent-navy) !important;
-        box-shadow: 0 2px 10px rgba(56, 169, 232, 0.16) !important;
-        border: 1px solid rgba(56, 169, 232, 0.25) !important;
+        background-color: var(--surface) !important;
+        color: var(--text-main) !important;
+        font-weight: 600;
+        box-shadow: 0 1px 2px rgba(20, 43, 64, 0.08) !important;
+        border: 1px solid var(--border) !important;
     }
     div[data-testid="stTabs"] [role="tab"]:hover {
-        background-color: rgba(255, 255, 255, 0.8);
-        color: var(--accent-primary);
+        color: var(--brand-primary);
     }
 
-    /* Attack Sequence Flow Visualization */
+    /* Filter Bar */
+    .filter-bar {
+        background-color: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        padding: 12px 16px;
+        margin-bottom: 16px;
+    }
+
+    /* Sequence Flow List */
     .sequence-step {
         display: flex;
         align-items: flex-start;
         gap: 12px;
-        margin-bottom: 12px;
-        background: #FFFFFF;
-        border: 1px solid var(--border-soft);
-        border-radius: 12px;
-        padding: 12px 16px;
+        padding: 12px 14px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        margin-bottom: 8px;
     }
-    .step-number {
-        background: linear-gradient(135deg, var(--accent-primary), var(--accent-cyan));
+    .step-index {
+        background: var(--brand-primary);
         color: #FFFFFF;
-        font-weight: 800;
-        font-size: 13px;
-        width: 28px;
-        height: 28px;
-        border-radius: 50%;
+        font-family: "IBM Plex Mono", monospace;
+        font-weight: 700;
+        font-size: 11px;
+        width: 22px;
+        height: 22px;
+        border-radius: 3px;
         display: flex;
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
-    }
-
-    /* Filter Panel */
-    .filter-panel {
-        background: #FFFFFF;
-        border: 1px solid var(--border-soft);
-        border-radius: 14px;
-        padding: 14px 18px;
-        margin-bottom: 18px;
-        box-shadow: var(--card-shadow);
     }
     </style>
     """,
@@ -338,29 +348,23 @@ if "baseline_content" not in st.session_state:
     st.session_state.baseline_content = DEFAULT_BASELINE.read_text(encoding="utf-8") if DEFAULT_BASELINE.is_file() else ""
 
 
-def run_full_pipeline():
-    """Executes the complete analysis pipeline across loaded state content."""
-    st.session_state.pipeline_error = None
-    try:
-        tf_engine = TerraformEngine()
-        st.session_state.tf_findings = tf_engine.analyze_content(
-            st.session_state.vuln_content, source_file="scenario_vulnerable.tf"
-        )
-    except Exception as e:
-        st.session_state.pipeline_error = f"Terraform Scan Error: {e}"
-        st.session_state.tf_findings = []
-        return
+def run_full_pipeline() -> None:
+    """Executes full analysis pipeline across Terraform, CloudTrail, baseline, and remediation."""
+    tf_engine = TerraformEngine()
+    st.session_state.tf_findings = tf_engine.analyze_content(
+        st.session_state.vuln_content,
+        source_file="scenario_vulnerable.tf",
+    )
 
+    ct_parser = CloudTrailParser()
     try:
-        ct_parser = CloudTrailParser()
-        records = ct_parser.parse_string(st.session_state.ct_content, source_name="cloudtrail_events.json")
-        st.session_state.ct_records = ct_parser.sort_chronologically(records)
-        det_engine = DetectionEngine()
-        st.session_state.ct_alerts = det_engine.analyze(st.session_state.ct_records)
+        st.session_state.ct_records = ct_parser.parse_string(st.session_state.ct_content)
     except Exception as e:
-        st.session_state.pipeline_error = f"CloudTrail Parsing Error: {e}"
         st.session_state.ct_records = []
-        st.session_state.ct_alerts = []
+        st.session_state.pipeline_error = f"CloudTrail parsing failed: {e}"
+
+    det_engine = DetectionEngine()
+    st.session_state.ct_alerts = det_engine.analyze(st.session_state.ct_records)
 
     try:
         base_data = json.loads(st.session_state.baseline_content)
@@ -381,33 +385,37 @@ def run_full_pipeline():
         )
         st.session_state.verifications = verifs
         st.session_state.diff_str = diff_str
-    except Exception as e:
+    except Exception:
         st.session_state.verifications = []
         st.session_state.diff_str = ""
 
 
 # -----------------------------------------------------------------------------
-# Sidebar Navigation & Actions
+# Sidebar Navigation & Context
 # -----------------------------------------------------------------------------
 with st.sidebar:
-    st.title("🛡️ CloudSentry")
-    st.caption(f"v{__version__} | Portfolio Project 4 of 9")
+    st.title("CloudSentry")
+    st.caption(f"Infrastructure Posture & Detection Workbench | v{__version__}")
+
     st.markdown(
-        f"""
-        <div style="background: linear-gradient(135deg, #173B5E 0%, #204B76 100%); padding: 14px 16px; border-radius: 12px; color: white; margin-bottom: 16px;">
-            <div style="font-size: 13px; color: #27C5D8; font-weight: 700;">
-                Cloud Posture & Detection Engine
+        """
+        <div style="background-color: #1A3650; border: 1px solid #23445B; border-radius: 4px; padding: 12px; margin-bottom: 16px;">
+            <div style="font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: #8795A1;">
+                Operating Mode
             </div>
-            <div style="font-size: 11px; color: #B0C8DF; margin-top: 2px;">
-                Offline Multi-Vector Security Sandbox
+            <div style="font-size: 13px; font-weight: 600; color: #FFFFFF; margin-top: 2px;">
+                Offline Static & Audit Sandbox
+            </div>
+            <div style="font-size: 11px; color: #8795A1; margin-top: 4px;">
+                Zero AWS API calls &bull; Local parsing only
             </div>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    st.markdown("### ⚡ Signature Scenario")
-    if st.button("🚀 Load 'Operation Exposed Cloud'", use_container_width=True, type="primary"):
+    st.markdown("### Assessment Scenarios")
+    if st.button("Load 'Operation Exposed Cloud'", use_container_width=True, type="primary"):
         st.session_state.vuln_content = DEFAULT_VULN_TF.read_text(encoding="utf-8")
         st.session_state.rem_content = DEFAULT_REM_TF.read_text(encoding="utf-8")
         st.session_state.ct_content = DEFAULT_CT.read_text(encoding="utf-8")
@@ -416,18 +424,18 @@ with st.sidebar:
         st.success("Loaded & Analyzed Operation Exposed Cloud!")
 
     st.markdown("---")
-    st.markdown("### 📐 Core Capabilities")
+    st.markdown("### Core Capabilities")
     st.markdown(
         """
-        - 🏗️ **HCL AST Parsing** (`python-hcl2`)
-        - 📜 **Audit Normalization** (UTC & IDs)
-        - 🔍 **Sequence Attacks** (MITRE T1098)
-        - ⚖️ **Baseline Profiling** (Anomalies)
-        - 🔄 **Remediation Diff** (100% Verified)
+        - **HCL AST Parsing** (`python-hcl2`)
+        - **Audit Normalization** (UTC timestamps)
+        - **Sequence Detection** (MITRE T1098/T1078)
+        - **Baseline Deviation Profiling**
+        - **Remediation Verification** (Dual-run)
         """
     )
     st.markdown("---")
-    st.caption("🔒 100% Offline & Local-First Sandbox. Zero AWS API Calls.")
+    st.caption("Deterministic local analysis. No credentials requested or stored.")
 
 
 # Automatic initial pipeline run if empty
@@ -436,20 +444,20 @@ if not st.session_state.tf_findings and not st.session_state.get("pipeline_error
 
 # Display any pipeline error
 if st.session_state.get("pipeline_error"):
-    st.error(f"⚠️ {st.session_state.pipeline_error}")
+    st.error(f"Error: {st.session_state.pipeline_error}")
 
 
 # -----------------------------------------------------------------------------
 # Main Tabs Navigation
 # -----------------------------------------------------------------------------
 tabs = st.tabs([
-    "📊 Overview",
-    "🏗️ Terraform Scanner",
-    "📜 CloudTrail Investigator",
-    "🔍 Suspicious Detections",
-    "⚖️ Baseline Analysis",
-    "🔄 Remediation & Verification",
-    "📑 Correlated Reports",
+    "Overview",
+    "Terraform Scanner",
+    "CloudTrail Investigator",
+    "Suspicious Detections",
+    "Baseline Analysis",
+    "Remediation & Verification",
+    "Correlated Reports",
 ])
 
 
@@ -459,13 +467,13 @@ tabs = st.tabs([
 def format_severity_badge(severity_val: str) -> str:
     s = severity_val.upper()
     if s == "CRITICAL":
-        return f'<span class="status-badge status-crit">CRITICAL</span>'
+        return '<span class="status-badge status-crit">CRITICAL</span>'
     elif s == "HIGH":
-        return f'<span class="status-badge status-high">HIGH</span>'
+        return '<span class="status-badge status-high">HIGH</span>'
     elif s == "MEDIUM":
-        return f'<span class="status-badge status-med">MEDIUM</span>'
+        return '<span class="status-badge status-med">MEDIUM</span>'
     elif s == "LOW":
-        return f'<span class="status-badge status-low">LOW</span>'
+        return '<span class="status-badge status-info">LOW</span>'
     return f'<span class="status-badge status-info">{s}</span>'
 
 
@@ -473,82 +481,80 @@ def format_severity_badge(severity_val: str) -> str:
 # TAB 1: EXECUTIVE OVERVIEW
 # =============================================================================
 with tabs[0]:
-    # Hero Identity Banner
     st.markdown(
         """
-        <div class="cloud-hero-banner">
-            <div class="hero-title">
-                🛡️ CloudSentry Security Posture & Investigation
+        <div class="workbench-panel" style="margin-bottom: 16px;">
+            <div class="panel-title">Cloud Infrastructure Security Posture & Investigation</div>
+            <div class="panel-subtitle">
+                Correlated evaluation of preventative Infrastructure-as-Code weaknesses (Terraform HCL) 
+                and observed runtime audit event patterns (AWS CloudTrail).
             </div>
-            <p class="hero-subtitle">
-                An offline, local-first investigation platform correlating preventative Infrastructure-as-Code (Terraform) 
-                weaknesses with runtime cloud audit events (AWS CloudTrail).
-            </p>
-            <div style="margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap;">
-                <span class="pill-badge">⚡ Operation Exposed Cloud Active</span>
-                <span class="pill-badge" style="background: rgba(39, 197, 216, 0.12); color: #173B5E; border-color: rgba(39, 197, 216, 0.3);">🔒 100% Offline Sandbox</span>
-                <span class="pill-badge" style="background: rgba(29, 155, 85, 0.1); color: #1D9B55; border-color: rgba(29, 155, 85, 0.3);">✅ AST & CloudTrail Verified</span>
+            <div style="margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap;">
+                <span class="tech-tag">Scenario: Operation Exposed Cloud</span>
+                <span class="tech-tag">Target: AWS S3, EC2 Security Groups, IAM, CloudTrail</span>
+                <span class="tech-tag">Rules: 15 Preventative / 6 Detective</span>
             </div>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    # 5 Floating KPI Cards
+    # Technical Summary Metric Strip
     crit_count = sum(1 for f in st.session_state.tf_findings if f.severity.value == "CRITICAL")
     high_count = sum(1 for f in st.session_state.tf_findings if f.severity.value == "HIGH")
     total_events = len(st.session_state.ct_records)
     total_alerts = len(st.session_state.ct_alerts)
     fixed_count = sum(1 for v in st.session_state.verifications if v.remediation_status.value == "FIXED")
     total_verifs = len(st.session_state.verifications)
+    total_tf = len(st.session_state.tf_findings)
 
     st.markdown(
         f"""
-        <div class="kpi-container">
-            <div class="kpi-card">
-                <div class="kpi-val" style="color: #D93848;">{crit_count}</div>
-                <div class="kpi-lbl">Critical Weaknesses</div>
-                <div style="font-size: 11px; color: #71869A; margin-top: 4px;">Immediate exposure risk</div>
+        <div class="metric-strip">
+            <div class="metric-cell">
+                <div class="metric-num" style="color: var(--critical);">{crit_count}</div>
+                <div class="metric-label">Critical Weaknesses</div>
+                <div class="metric-detail">{crit_count} of {total_tf} total findings</div>
             </div>
-            <div class="kpi-card">
-                <div class="kpi-val" style="color: #EB7832;">{high_count}</div>
-                <div class="kpi-lbl">High Severity Risks</div>
-                <div style="font-size: 11px; color: #71869A; margin-top: 4px;">Compliance & access gaps</div>
+            <div class="metric-cell">
+                <div class="metric-num" style="color: var(--high);">{high_count}</div>
+                <div class="metric-label">High Severity Risks</div>
+                <div class="metric-detail">{high_count} of {total_tf} total findings</div>
             </div>
-            <div class="kpi-card">
-                <div class="kpi-val" style="color: #38A9E8;">{total_events}</div>
-                <div class="kpi-lbl">CloudTrail Events</div>
-                <div style="font-size: 11px; color: #71869A; margin-top: 4px;">Normalized UTC audit log</div>
+            <div class="metric-cell">
+                <div class="metric-num" style="color: var(--brand-primary);">{total_events}</div>
+                <div class="metric-label">CloudTrail Events</div>
+                <div class="metric-detail">Normalized UTC records</div>
             </div>
-            <div class="kpi-card">
-                <div class="kpi-val" style="color: #27C5D8;">{total_alerts}</div>
-                <div class="kpi-lbl">Runtime Detections</div>
-                <div style="font-size: 11px; color: #71869A; margin-top: 4px;">Active attack indicators</div>
+            <div class="metric-cell">
+                <div class="metric-num" style="color: var(--brand-hover);">{total_alerts}</div>
+                <div class="metric-label">Active Detections</div>
+                <div class="metric-detail">{total_alerts} suspicious indicators</div>
             </div>
-            <div class="kpi-card">
-                <div class="kpi-val" style="color: #1D9B55;">{fixed_count}/{total_verifs}</div>
-                <div class="kpi-lbl">Verified Remediations</div>
-                <div style="font-size: 11px; color: #71869A; margin-top: 4px;">100% same-rule verified</div>
+            <div class="metric-cell">
+                <div class="metric-num" style="color: var(--positive);">{fixed_count}/{total_verifs}</div>
+                <div class="metric-label">Verified Remediations</div>
+                <div class="metric-detail">100% same-rule verification</div>
             </div>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    # Preventative vs Detective Dual Investigation Grid
+    # Posture vs Runtime Grid
     grid_col1, grid_col2 = st.columns([1, 1], gap="medium")
 
     with grid_col1:
         st.markdown(
             """
-            <div class="floating-card" style="border-left: 4px solid #38A9E8;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-                    <h3 style="margin: 0; color: #173B5E; font-size: 18px;">🏗️ Preventative Posture (Terraform)</h3>
-                    <span class="pill-badge">Static AST Analysis</span>
+            <div class="workbench-panel">
+                <div class="panel-header">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span class="panel-title" style="font-size: 16px;">Preventative Posture (Terraform AST)</span>
+                        <span class="tech-tag">Static Evaluation</span>
+                    </div>
+                    <div class="panel-subtitle">Pre-deployment misconfigurations identified in configuration syntax.</div>
                 </div>
-                <p style="font-size: 13px; color: #71869A; margin-bottom: 16px;">
-                    Static security evaluation of Infrastructure-as-Code definitions prior to deployment.
-                </p>
             """,
             unsafe_allow_html=True,
         )
@@ -557,10 +563,10 @@ with tabs[0]:
             badge = format_severity_badge(f.severity.value)
             st.markdown(
                 f"""
-                <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; background: #F8FAFD; border: 1px solid #E5EEF8; border-radius: 10px; margin-bottom: 8px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; background: var(--surface-secondary); border: 1px solid var(--border-subtle); border-radius: 4px; margin-bottom: 6px;">
                     <div>
-                        <div style="font-weight: 700; font-size: 13px; color: #173B5E;">{f.rule_name}</div>
-                        <div style="font-size: 11px; color: #71869A; font-family: monospace;">{f.affected_resource}</div>
+                        <div style="font-weight: 600; font-size: 13px; color: var(--text-main);">{f.rule_name}</div>
+                        <div style="font-size: 11px; color: var(--text-muted); font-family: 'IBM Plex Mono', monospace;">{f.affected_resource}</div>
                     </div>
                     {badge}
                 </div>
@@ -573,14 +579,14 @@ with tabs[0]:
     with grid_col2:
         st.markdown(
             """
-            <div class="floating-card" style="border-left: 4px solid #27C5D8;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-                    <h3 style="margin: 0; color: #173B5E; font-size: 18px;">🔍 Detective Runtime (CloudTrail)</h3>
-                    <span class="pill-badge" style="background: rgba(39, 197, 216, 0.12); color: #173B5E;">Active Audit Trail</span>
+            <div class="workbench-panel">
+                <div class="panel-header">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span class="panel-title" style="font-size: 16px;">Detective Runtime (CloudTrail)</span>
+                        <span class="tech-tag">Audit Stream</span>
+                    </div>
+                    <div class="panel-subtitle">Behavioral deviations and multi-event attack sequence correlations.</div>
                 </div>
-                <p style="font-size: 13px; color: #71869A; margin-bottom: 16px;">
-                    Behavioral indicators, multi-stage attack sequence correlation, and baseline anomalies.
-                </p>
             """,
             unsafe_allow_html=True,
         )
@@ -589,10 +595,10 @@ with tabs[0]:
             badge = format_severity_badge(a.severity.value)
             st.markdown(
                 f"""
-                <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; background: #F8FAFD; border: 1px solid #E5EEF8; border-radius: 10px; margin-bottom: 8px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; background: var(--surface-secondary); border: 1px solid var(--border-subtle); border-radius: 4px; margin-bottom: 6px;">
                     <div>
-                        <div style="font-weight: 700; font-size: 13px; color: #173B5E;">{a.title}</div>
-                        <div style="font-size: 11px; color: #71869A; font-family: monospace;">Rule: {a.rule_id} &bull; Events: {len(a.supporting_event_ids)}</div>
+                        <div style="font-weight: 600; font-size: 13px; color: var(--text-main);">{a.title}</div>
+                        <div style="font-size: 11px; color: var(--text-muted); font-family: 'IBM Plex Mono', monospace;">Rule: {a.rule_id} &bull; Supporting Events: {len(a.supporting_event_ids)}</div>
                     </div>
                     {badge}
                 </div>
@@ -609,17 +615,17 @@ with tabs[0]:
 with tabs[1]:
     st.markdown(
         """
-        <div style="margin-bottom: 16px;">
-            <h2 style="color: #173B5E; font-size: 22px; margin-bottom: 4px;">🏗️ Terraform Configuration Security Scanner</h2>
-            <p style="color: #71869A; font-size: 14px; margin: 0;">
-                Abstract Syntax Tree evaluation using <code>python-hcl2</code> with brace-depth line mapping and expression quarantine.
-            </p>
+        <div class="panel-header">
+            <div class="panel-title">Terraform Configuration Security Scanner</div>
+            <div class="panel-subtitle">
+                Abstract Syntax Tree inspection using <code>python-hcl2</code> with brace-depth line tracking and variable expression quarantine.
+            </div>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    with st.expander("📤 Upload Custom Terraform File (.tf)", expanded=False):
+    with st.expander("Upload Custom Terraform File (.tf)", expanded=False):
         uploaded_tf = st.file_uploader("Upload custom Terraform configuration (.tf)", type=["tf"], key="tf_uploader")
         if uploaded_tf:
             st.session_state.vuln_content = uploaded_tf.getvalue().decode("utf-8")
@@ -627,8 +633,8 @@ with tabs[1]:
                 run_full_pipeline()
                 st.rerun()
 
-    # Floating Filter Bar
-    st.markdown('<div class="filter-panel">', unsafe_allow_html=True)
+    # Filter Toolbar
+    st.markdown('<div class="filter-bar">', unsafe_allow_html=True)
     col_filter1, col_filter2 = st.columns([1, 2])
     with col_filter1:
         sev_filter = st.multiselect(
@@ -658,30 +664,30 @@ with tabs[1]:
         for idx, f in enumerate(filtered_findings, 1):
             sev_badge = format_severity_badge(f.severity.value)
             line_info = f"Lines {f.line_start}–{f.line_end}" if f.line_start else "Line Range N/A"
-            
+
             with st.container():
                 st.markdown(
                     f"""
-                    <div class="floating-card" style="padding: 16px 20px; margin-bottom: 12px;">
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <div class="workbench-panel" style="padding: 14px 18px; margin-bottom: 12px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                                 {sev_badge}
-                                <span style="font-weight: 800; font-size: 15px; color: #173B5E;">{f.rule_name}</span>
-                                <span class="pill-badge">{f.rule_id}</span>
+                                <span style="font-weight: 700; font-size: 14px; color: var(--text-main);">{f.rule_name}</span>
+                                <span class="tech-tag">{f.rule_id}</span>
                             </div>
-                            <span class="pill-badge" style="background: #F0F4F8; color: #5A738E;">{line_info}</span>
+                            <span class="tech-tag">{line_info}</span>
                         </div>
-                        <div style="font-size: 13px; color: #71869A; margin-bottom: 8px;">
+                        <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 6px;">
                             <strong>Affected Resource:</strong> <code>{f.affected_resource}</code> &bull; Source: <code>{f.source_file}</code>
                         </div>
-                        <div style="font-size: 13px; color: #183047; margin-bottom: 8px;">
+                        <div style="font-size: 13px; color: var(--text-main); margin-bottom: 6px;">
                             {f.description}
                         </div>
-                        <div class="evidence-box">
+                        <div class="code-evidence">
                             <strong>Evidence:</strong> {f.evidence_text}
                         </div>
-                        <div class="remediation-box">
-                            <strong>Recommended Fix:</strong> {f.recommended_remediation}
+                        <div class="remediation-guidance">
+                            <strong>Remediation:</strong> {f.recommended_remediation}
                         </div>
                     </div>
                     """,
@@ -695,17 +701,17 @@ with tabs[1]:
 with tabs[2]:
     st.markdown(
         """
-        <div style="margin-bottom: 16px;">
-            <h2 style="color: #173B5E; font-size: 22px; margin-bottom: 4px;">📜 AWS CloudTrail Audit Log Investigator</h2>
-            <p style="color: #71869A; font-size: 14px; margin: 0;">
-                Normalized UTC audit events, identity provenance, and interactive raw payload inspector.
-            </p>
+        <div class="panel-header">
+            <div class="panel-title">AWS CloudTrail Audit Log Investigator</div>
+            <div class="panel-subtitle">
+                Normalized UTC audit events, identity attribution provenance, and raw event record inspector.
+            </div>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    with st.expander("📤 Upload Custom CloudTrail JSON File", expanded=False):
+    with st.expander("Upload Custom CloudTrail JSON File", expanded=False):
         uploaded_ct = st.file_uploader("Upload CloudTrail JSON log file", type=["json"], key="ct_uploader")
         if uploaded_ct:
             st.session_state.ct_content = uploaded_ct.getvalue().decode("utf-8")
@@ -714,7 +720,7 @@ with tabs[2]:
                 st.rerun()
 
     # Filters
-    st.markdown('<div class="filter-panel">', unsafe_allow_html=True)
+    st.markdown('<div class="filter-bar">', unsafe_allow_html=True)
     f1, f2, f3 = st.columns(3)
     with f1:
         ev_filter = st.text_input("Filter by Event Name (e.g. PutBucketPolicy)", "")
@@ -749,7 +755,7 @@ with tabs[2]:
         st.dataframe(records_table, use_container_width=True)
 
     if filtered_records:
-        st.markdown("### 🔍 Raw Event Payload Inspector")
+        st.markdown("### Raw Event Payload Inspector")
         selected_idx = st.selectbox(
             "Select event to inspect complete JSON record:",
             options=range(len(filtered_records)),
@@ -764,39 +770,39 @@ with tabs[2]:
 with tabs[3]:
     st.markdown(
         """
-        <div style="margin-bottom: 16px;">
-            <h2 style="color: #173B5E; font-size: 22px; margin-bottom: 4px;">🔍 Suspicious Cloud Activity & Attack Sequence Detection</h2>
-            <p style="color: #71869A; font-size: 14px; margin: 0;">
+        <div class="panel-header">
+            <div class="panel-title">Suspicious Cloud Activity & Attack Sequence Detection</div>
+            <div class="panel-subtitle">
                 Multi-stage correlation, behavioral indicators, and MITRE ATT&CK for Cloud mapping.
-            </p>
+            </div>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    # Attack Sequence Highlight Card
+    # Attack Sequence Card
     st.markdown(
         """
-        <div class="floating-card" style="border: 1px solid rgba(39, 197, 216, 0.35); background: linear-gradient(135deg, #FFFFFF 0%, #F0F9FC 100%);">
+        <div class="workbench-panel" style="border-left: 3px solid var(--critical); margin-bottom: 16px;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
                 <div style="display: flex; align-items: center; gap: 8px;">
                     <span class="status-badge status-crit">CRITICAL SEQUENCE</span>
-                    <span style="font-weight: 800; color: #173B5E; font-size: 16px;">CS-CT-SEQ-001: Privilege Escalation & Persistence Attack Path</span>
+                    <span style="font-weight: 700; color: var(--text-main); font-size: 15px;">CS-CT-SEQ-001: Privilege Escalation & Persistence Attack Path</span>
                 </div>
-                <span class="pill-badge" style="background: rgba(23, 59, 94, 0.08); color: #173B5E;">MITRE T1098 / T1078.004</span>
+                <span class="tech-tag">MITRE T1098 / T1078.004</span>
             </div>
             <div class="sequence-step">
-                <div class="step-number">1</div>
+                <div class="step-index">1</div>
                 <div>
-                    <div style="font-weight: 700; color: #173B5E; font-size: 13px;">Stage 1: Administrator Privilege Elevation (AttachUserPolicy)</div>
-                    <div style="font-size: 12px; color: #71869A;">User <code>contractor-dev</code> granted <code>AdministratorAccess</code> policy at 14:32:10 UTC.</div>
+                    <div style="font-weight: 600; color: var(--text-main); font-size: 13px;">Stage 1: Administrator Privilege Elevation (AttachUserPolicy)</div>
+                    <div style="font-size: 12px; color: var(--text-muted);">Principal <code>contractor-dev</code> granted <code>AdministratorAccess</code> policy at 14:32:10 UTC.</div>
                 </div>
             </div>
             <div class="sequence-step">
-                <div class="step-number">2</div>
+                <div class="step-index">2</div>
                 <div>
-                    <div style="font-weight: 700; color: #173B5E; font-size: 13px;">Stage 2: Persistent Credential Generation (CreateAccessKey)</div>
-                    <div style="font-size: 12px; color: #71869A;">Access key created for <code>contractor-dev</code> 12 minutes later at 14:44:00 UTC (within 60m threshold).</div>
+                    <div style="font-weight: 600; color: var(--text-main); font-size: 13px;">Stage 2: Persistent Credential Generation (CreateAccessKey)</div>
+                    <div style="font-size: 12px; color: var(--text-muted);">Access key created for <code>contractor-dev</code> 12 minutes later at 14:44:00 UTC (within 60m threshold).</div>
                 </div>
             </div>
         </div>
@@ -810,16 +816,16 @@ with tabs[3]:
         eids_str = ", ".join(f"<code>{eid}</code>" for eid in a.supporting_event_ids)
         st.markdown(
             f"""
-            <div class="floating-card" style="margin-bottom: 12px; padding: 16px 20px;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <div class="workbench-panel" style="margin-bottom: 12px; padding: 14px 18px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                     <div style="display: flex; align-items: center; gap: 8px;">
                         {sev_badge}
-                        <span style="font-weight: 800; font-size: 15px; color: #173B5E;">{a.title}</span>
+                        <span style="font-weight: 700; font-size: 14px; color: var(--text-main);">{a.title}</span>
                     </div>
-                    <span class="pill-badge">{a.rule_id}</span>
+                    <span class="tech-tag">{a.rule_id}</span>
                 </div>
-                <p style="font-size: 13px; color: #183047; margin: 6px 0;">{a.explanation}</p>
-                <div style="font-size: 12px; color: #71869A; margin-top: 8px;">
+                <p style="font-size: 13px; color: var(--text-main); margin: 6px 0;">{a.explanation}</p>
+                <div style="font-size: 12px; color: var(--text-muted); margin-top: 6px;">
                     <strong>Supporting Events:</strong> {eids_str} &bull; 
                     <strong>MITRE ATT&CK:</strong> <code>{a.mitre_technique or 'N/A'}</code>
                 </div>
@@ -835,17 +841,17 @@ with tabs[3]:
 with tabs[4]:
     st.markdown(
         """
-        <div style="margin-bottom: 16px;">
-            <h2 style="color: #173B5E; font-size: 22px; margin-bottom: 4px;">⚖️ Baseline Deviation Analysis</h2>
-            <p style="color: #71869A; font-size: 14px; margin: 0;">
+        <div class="panel-header">
+            <div class="panel-title">Baseline Deviation Analysis</div>
+            <div class="panel-subtitle">
                 Compare audit activity against approved regions, authorized principals, and sensitive defense APIs.
-            </p>
+            </div>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    with st.expander("⚙️ View Configured Baseline Profile", expanded=False):
+    with st.expander("View Configured Baseline Profile", expanded=False):
         st.code(st.session_state.baseline_content, language="json")
 
     st.markdown(f"**Identified Deviations ({len(st.session_state.baseline_deviations)}):**")
@@ -857,18 +863,18 @@ with tabs[4]:
             with st.container():
                 st.markdown(
                     f"""
-                    <div class="floating-card" style="margin-bottom: 12px; padding: 16px 20px;">
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <div class="workbench-panel" style="margin-bottom: 12px; padding: 14px 18px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                             <div style="display: flex; align-items: center; gap: 8px;">
                                 {badge}
-                                <span style="font-weight: 700; color: #173B5E; font-size: 15px;">{dev.title}</span>
+                                <span style="font-weight: 700; color: var(--text-main); font-size: 14px;">{dev.title}</span>
                             </div>
-                            <span class="pill-badge">{dev.rule_id}</span>
+                            <span class="tech-tag">{dev.rule_id}</span>
                         </div>
-                        <div style="font-size: 13px; color: #183047; margin-bottom: 6px;">
+                        <div style="font-size: 13px; color: var(--text-main); margin-bottom: 6px;">
                             {dev.explanation}
                         </div>
-                        <div class="remediation-box">
+                        <div class="remediation-guidance">
                             <strong>Remediation:</strong> {dev.remediation}
                         </div>
                     </div>
@@ -883,17 +889,17 @@ with tabs[4]:
 with tabs[5]:
     st.markdown(
         """
-        <div style="margin-bottom: 16px;">
-            <h2 style="color: #173B5E; font-size: 22px; margin-bottom: 4px;">🔄 Remediation & Independent Verification</h2>
-            <p style="color: #71869A; font-size: 14px; margin: 0;">
-                Verification results are derived by re-evaluating the remediated configuration using the exact same rule engine.
-            </p>
+        <div class="panel-header">
+            <div class="panel-title">Remediation & Independent Verification</div>
+            <div class="panel-subtitle">
+                Verification results derived by re-evaluating the remediated configuration using the exact same rule engine.
+            </div>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    with st.expander("📤 Test Custom Remediated Configuration (.tf)", expanded=False):
+    with st.expander("Test Custom Remediated Configuration (.tf)", expanded=False):
         uploaded_rem = st.file_uploader(
             "Upload remediated Terraform configuration (.tf) to verify fixes:",
             type=["tf"],
@@ -909,27 +915,27 @@ with tabs[5]:
         v_col1, v_col2 = st.columns([1, 1], gap="medium")
 
         with v_col1:
-            st.markdown("### 📋 Verification Status Breakdown")
+            st.markdown("### Verification Status Breakdown")
             for v in st.session_state.verifications:
                 st_val = v.remediation_status.value
                 badge_class = "status-fixed" if st_val == "FIXED" else "status-crit" if st_val == "STILL_PRESENT" else "status-med"
                 st.markdown(
                     f"""
-                    <div class="floating-card" style="padding: 14px 18px; margin-bottom: 10px;">
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                    <div class="workbench-panel" style="padding: 12px 16px; margin-bottom: 8px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
                             <span class="status-badge {badge_class}">{st_val}</span>
-                            <span class="pill-badge">{v.rule_id}</span>
+                            <span class="tech-tag">{v.rule_id}</span>
                         </div>
-                        <div style="font-weight: 700; color: #173B5E; font-size: 14px;">{v.rule_name}</div>
-                        <div style="font-size: 11px; color: #71869A; font-family: monospace;">{v.resource_address}</div>
-                        <div style="font-size: 12px; color: #183047; margin-top: 6px;">{v.explanation}</div>
+                        <div style="font-weight: 600; color: var(--text-main); font-size: 13px;">{v.rule_name}</div>
+                        <div style="font-size: 11px; color: var(--text-muted); font-family: 'IBM Plex Mono', monospace;">{v.resource_address}</div>
+                        <div style="font-size: 12px; color: var(--text-main); margin-top: 4px;">{v.explanation}</div>
                     </div>
                     """,
                     unsafe_allow_html=True,
                 )
 
         with v_col2:
-            st.markdown("### 🔍 Configuration Diff (Proof of Fix)")
+            st.markdown("### Configuration Diff (Proof of Fix)")
             diff_text = getattr(st.session_state, "diff_str", "")
             if diff_text:
                 st.code(diff_text, language="diff")
@@ -943,11 +949,11 @@ with tabs[5]:
 with tabs[6]:
     st.markdown(
         """
-        <div style="margin-bottom: 16px;">
-            <h2 style="color: #173B5E; font-size: 22px; margin-bottom: 4px;">📑 Security Audit Reports & Correlation</h2>
-            <p style="color: #71869A; font-size: 14px; margin: 0;">
+        <div class="panel-header">
+            <div class="panel-title">Security Assessment Reports & Deliverables</div>
+            <div class="panel-subtitle">
                 Export complete, tamper-evident JSON and XSS-safe styled HTML assessment reports.
-            </p>
+            </div>
         </div>
         """,
         unsafe_allow_html=True,
@@ -978,14 +984,14 @@ with tabs[6]:
         verifications=st.session_state.verifications,
     )
 
-    # Floating Download Action Panel
+    # Deliverables Action Panel
     st.markdown(
         """
-        <div class="floating-card" style="background: linear-gradient(135deg, #FFFFFF 0%, #F5F9FD 100%);">
-            <h3 style="margin-top: 0; color: #173B5E;">💾 Export Audit Deliverables</h3>
-            <p style="font-size: 13px; color: #71869A;">
-                Download signed audit deliverables with embedded evidence, MITRE ATT&CK mapping, and verification proofs.
-            </p>
+        <div class="workbench-panel">
+            <div class="panel-title" style="font-size: 16px;">Export Assessment Deliverables</div>
+            <div class="panel-subtitle">
+                Download signed deliverables with embedded configuration evidence, MITRE ATT&CK mapping, and verification proofs.
+            </div>
         </div>
         """,
         unsafe_allow_html=True,
@@ -994,7 +1000,7 @@ with tabs[6]:
     c_rep1, c_rep2 = st.columns(2)
     with c_rep1:
         st.download_button(
-            label="💾 Download Structured JSON Report",
+            label="Download Structured JSON Report",
             data=json_output,
             file_name="cloudsentry_audit_report.json",
             mime="application/json",
@@ -1002,7 +1008,7 @@ with tabs[6]:
         )
     with c_rep2:
         st.download_button(
-            label="🌐 Download Standalone HTML Report",
+            label="Download Standalone HTML Report",
             data=html_output,
             file_name="cloudsentry_audit_report.html",
             mime="text/html",
@@ -1010,5 +1016,5 @@ with tabs[6]:
         )
 
     st.markdown("---")
-    st.markdown("### 📋 Report JSON Preview")
+    st.markdown("### Report JSON Preview")
     st.json(report_dict)
