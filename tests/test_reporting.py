@@ -1,13 +1,11 @@
 """Tests for JSON and HTML reporting."""
+
 import json
 from cloudsentry.core.models import (
-    Confidence,
     EvaluationStatus,
     FindingCategory,
     Severity,
     TerraformFinding,
-    VerificationStatus,
-    RemediationVerification,
 )
 from cloudsentry.reporting.html_reporter import HTMLReporter
 from cloudsentry.reporting.json_reporter import JSONReporter
@@ -38,7 +36,7 @@ def test_json_reporting_validity():
     reporter = JSONReporter()
     rep = reporter.generate_report([finding], [])
     json_str = reporter.to_json_string(rep)
-    
+
     parsed = json.loads(json_str)
     assert parsed["report_metadata"]["tool_name"] == "CloudSentry"
     assert parsed["report_metadata"]["tool_version"] == __version__

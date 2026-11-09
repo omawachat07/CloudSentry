@@ -1,9 +1,9 @@
 """Tests for remediation and verification workflow."""
+
 import pytest
 from cloudsentry.core.exceptions import TerraformParseError
 from cloudsentry.core.models import VerificationStatus
 from cloudsentry.remediation.verifier import RemediationVerifier
-from cloudsentry.terraform.engine import TerraformEngine
 
 
 def test_remediation_clears_targeted_finding():
@@ -44,7 +44,7 @@ def test_remediation_clears_targeted_finding():
     assert v.rule_id == "CS-TF-NET-001"
     assert v.remediation_status == VerificationStatus.FIXED
     assert len(new_findings) == 0
-    assert "+        cidr_blocks = [\"10.0.0.0/24\"]" in diff
+    assert '+        cidr_blocks = ["10.0.0.0/24"]' in diff
 
 
 def test_remediation_still_present():

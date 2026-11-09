@@ -1,4 +1,5 @@
 """Detection engine executing rules across normalized CloudTrail audit events."""
+
 from __future__ import annotations
 
 from typing import List, Optional
@@ -16,7 +17,9 @@ class DetectionEngine:
     def analyze(self, records: List[CloudTrailRecord]) -> List[DetectionAlert]:
         """Runs all detection rules against the given CloudTrail records."""
         # Ensure records are sorted chronologically
-        sorted_records = sorted(records, key=lambda r: (r.event_time, r.file_order_index))
+        sorted_records = sorted(
+            records, key=lambda r: (r.event_time, r.file_order_index)
+        )
 
         alerts: List[DetectionAlert] = []
         for rule in self.rules:

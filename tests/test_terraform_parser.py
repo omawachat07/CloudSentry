@@ -1,4 +1,5 @@
 """Tests for Terraform HCL parser."""
+
 import pytest
 from cloudsentry.core.exceptions import TerraformParseError
 from cloudsentry.terraform.parser import TerraformParser
@@ -65,7 +66,9 @@ def test_parse_directory(tmp_path):
     f1 = tmp_path / "main.tf"
     f1.write_text('resource "aws_s3_bucket" "b1" { bucket = "b1" }', encoding="utf-8")
     f2 = tmp_path / "network.tf"
-    f2.write_text('resource "aws_security_group" "sg1" { name = "sg1" }', encoding="utf-8")
+    f2.write_text(
+        'resource "aws_security_group" "sg1" { name = "sg1" }', encoding="utf-8"
+    )
 
     parsed_files = parser.parse_directory(tmp_path)
     assert len(parsed_files) == 2

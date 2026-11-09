@@ -1,7 +1,8 @@
 """Utilities for normalizing, enriching, and indexing CloudTrail records."""
+
 from __future__ import annotations
 
-from typing import Dict, List, Optional, Set
+from typing import List, Set
 from cloudsentry.core.models import CloudTrailRecord
 
 
@@ -34,7 +35,6 @@ class CloudTrailNormalizer:
                     res_names.add(arn.split(":s3:::")[-1])
                 elif ":policy/" in arn or ":user/" in arn or ":role/" in arn:
                     res_names.add(arn.split("/")[-1])
-            account_id = res.get("accountId")
 
         rp = record.request_parameters
         if "bucketName" in rp:

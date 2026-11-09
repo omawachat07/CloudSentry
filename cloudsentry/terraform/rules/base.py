@@ -1,4 +1,5 @@
 """Base class for all Terraform static analysis security rules."""
+
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
@@ -33,7 +34,7 @@ class TerraformRule(ABC):
         self, resource: ParsedResource, all_resources: List[ParsedResource]
     ) -> Optional[TerraformFinding]:
         """Evaluates a single resource in the context of all parsed resources.
-        
+
         Returns a TerraformFinding if a violation or unknown case is discovered,
         or None if compliant.
         """

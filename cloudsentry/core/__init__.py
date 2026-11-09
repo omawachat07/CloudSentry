@@ -1,4 +1,5 @@
 """Core models and exceptions for CloudSentry."""
+
 from cloudsentry.core.models import (
     Severity,
     FindingCategory,

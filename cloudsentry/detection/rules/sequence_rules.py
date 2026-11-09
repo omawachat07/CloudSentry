@@ -1,4 +1,5 @@
 """High-risk multi-event sequence detection rule."""
+
 from __future__ import annotations
 
 from datetime import timedelta
@@ -17,6 +18,7 @@ from cloudsentry.detection.rules.base import DetectionRule
 
 class PrivilegeEscalationThenPersistenceSequenceRule(DetectionRule):
     """Detects multi-event attack sequence: IAM policy elevation followed by Access Key creation."""
+
     rule_id = "CS-CT-SEQ-001"
     name = "High-Risk Sequence: IAM Policy Elevation Followed by Access Key Creation"
     description = (
@@ -25,7 +27,9 @@ class PrivilegeEscalationThenPersistenceSequenceRule(DetectionRule):
     )
     severity = Severity.CRITICAL
     alert_type = AlertType.CONFIRMED_EXPOSURE
-    mitre_technique = "T1098 / T1078.004: Account Manipulation with Valid Cloud Credentials"
+    mitre_technique = (
+        "T1098 / T1078.004: Account Manipulation with Valid Cloud Credentials"
+    )
     mitre_tactic = "Privilege Escalation & Persistence"
     remediation = (
         "1. Immediately revoke the newly created access key.\n"
@@ -44,7 +48,9 @@ class PrivilegeEscalationThenPersistenceSequenceRule(DetectionRule):
     def evaluate(self, records: List[CloudTrailRecord]) -> List[DetectionAlert]:
         alerts = []
         # Records are expected to be chronological
-        sorted_records = sorted(records, key=lambda r: (r.event_time, r.file_order_index))
+        sorted_records = sorted(
+            records, key=lambda r: (r.event_time, r.file_order_index)
+        )
 
         elevation_events: List[CloudTrailRecord] = []
         key_creation_events: List[CloudTrailRecord] = []
@@ -58,7 +64,11 @@ class PrivilegeEscalationThenPersistenceSequenceRule(DetectionRule):
                 target_user = r.request_parameters.get("userName")
                 policy_arn = r.request_parameters.get("policyArn", "")
                 # Ensure it's an elevated policy or broad policy
-                if target_user and ("Admin" in policy_arn or "PowerUser" in policy_arn or r.event_name == "PutUserPolicy"):
+                if target_user and (
+                    "Admin" in policy_arn
+                    or "PowerUser" in policy_arn
+                    or r.event_name == "PutUserPolicy"
+                ):
                     elevation_events.append(r)
 
             # Identify key creation events
@@ -72,8 +82,10 @@ class PrivilegeEscalationThenPersistenceSequenceRule(DetectionRule):
         for elev in elevation_events:
             elev_user = elev.request_parameters.get("userName")
             for key_ev in key_creation_events:
-                key_user = key_ev.request_parameters.get("userName") or CloudTrailNormalizer.get_effective_principal(key_ev)
-                
+                key_user = key_ev.request_parameters.get(
+                    "userName"
+                ) or CloudTrailNormalizer.get_effective_principal(key_ev)
+
                 # Check identity match strictly
                 if elev_user and key_user and elev_user.lower() == key_user.lower():
                     # Check chronological sequence and time window

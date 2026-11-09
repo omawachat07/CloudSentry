@@ -1,4 +1,5 @@
 """Base detection rule interface for CloudTrail analysis."""
+
 from __future__ import annotations
 
 from abc import ABC, abstractmethod

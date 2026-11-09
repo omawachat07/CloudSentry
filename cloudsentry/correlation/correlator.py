@@ -1,7 +1,8 @@
 """Correlation engine bridging preventive Terraform findings and detective CloudTrail events."""
+
 from __future__ import annotations
 
-from typing import List, Optional
+from typing import List
 
 from cloudsentry.cloudtrail.normalizer import CloudTrailNormalizer
 from cloudsentry.core.models import (
@@ -37,7 +38,6 @@ class FindingCorrelator:
             # Extract resource identifiers from Terraform finding
             r_name = tf.resource_name.lower()
             r_name_norm = r_name.replace("_", "-")
-            r_type = tf.resource_type.lower()
             ev_bucket = str(tf.evidence.get("bucket", "")).lower()
             ev_bucket_norm = ev_bucket.replace("_", "-")
 
@@ -49,8 +49,17 @@ class FindingCorrelator:
                     clean_res_norm = clean_res.replace("_", "-")
                     # Check if bucket name or resource name genuinely matches
                     if (
-                        (r_name and (r_name in clean_res or r_name_norm in clean_res_norm))
-                        or (ev_bucket and (ev_bucket in clean_res or ev_bucket_norm in clean_res_norm))
+                        (
+                            r_name
+                            and (r_name in clean_res or r_name_norm in clean_res_norm)
+                        )
+                        or (
+                            ev_bucket
+                            and (
+                                ev_bucket in clean_res
+                                or ev_bucket_norm in clean_res_norm
+                            )
+                        )
                         or (clean_res in tf.affected_resource.lower())
                     ):
                         is_match = True
@@ -60,14 +69,20 @@ class FindingCorrelator:
                 if is_match:
                     matching_alerts.append(alert)
                     for eid in alert.supporting_event_ids:
-                        if eid in record_map and record_map[eid] not in matching_records:
+                        if (
+                            eid in record_map
+                            and record_map[eid] not in matching_records
+                        ):
                             matching_records.append(record_map[eid])
 
             # Also check raw records directly for exact resource mentions
             for r in ct_records:
                 if r in matching_records:
                     continue
-                res_names = [n.lower() for n in CloudTrailNormalizer.extract_affected_resource_names(r)]
+                res_names = [
+                    n.lower()
+                    for n in CloudTrailNormalizer.extract_affected_resource_names(r)
+                ]
                 if any(
                     (r_name and r_name in rn)
                     or (ev_bucket and ev_bucket in rn)
@@ -103,7 +118,9 @@ class FindingCorrelator:
                     supporting_events=matching_records,
                     correlation_type=correlation_type,
                     correlation_explanation=" ".join(explanation_parts),
-                    confidence=Confidence.HIGH if correlation_type != "NONE" else Confidence.MEDIUM,
+                    confidence=Confidence.HIGH
+                    if correlation_type != "NONE"
+                    else Confidence.MEDIUM,
                 )
             )
 

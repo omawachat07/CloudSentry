@@ -1,4 +1,5 @@
 """Headless automated UI tests for Streamlit application using AppTest."""
+
 from pathlib import Path
 from streamlit.testing.v1 import AppTest
 
@@ -25,6 +26,10 @@ def test_streamlit_app_quick_action_trigger():
     at.run(timeout=15)
 
     # Click the quick demo load button
-    if at.sidebar.button:
+    demo_btn = [b for b in at.sidebar.button if "Operation Exposed Cloud" in b.label]
+    if demo_btn:
+        demo_btn[0].click().run(timeout=15)
+        assert not at.exception
+    elif at.sidebar.button:
         at.sidebar.button[0].click().run(timeout=15)
         assert not at.exception

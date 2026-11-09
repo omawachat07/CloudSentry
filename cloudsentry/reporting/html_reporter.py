@@ -1,9 +1,10 @@
 """Secure, injection-safe HTML report generator for CloudSentry."""
+
 from __future__ import annotations
 
 import html
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from typing import Any, List, Optional
 
 from cloudsentry.core.models import (
     CorrelatedFinding,
@@ -61,12 +62,17 @@ class HTMLReporter:
         timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
 
         # Metrics
-        crit_count = sum(1 for f in terraform_findings if f.severity == Severity.CRITICAL)
+        crit_count = sum(
+            1 for f in terraform_findings if f.severity == Severity.CRITICAL
+        )
         high_count = sum(1 for f in terraform_findings if f.severity == Severity.HIGH)
         med_count = sum(1 for f in terraform_findings if f.severity == Severity.MEDIUM)
-        
-        fixed_count = sum(1 for v in (verifications or []) if v.remediation_status == VerificationStatus.FIXED)
-        still_count = sum(1 for v in (verifications or []) if v.remediation_status == VerificationStatus.STILL_PRESENT)
+
+        fixed_count = sum(
+            1
+            for v in (verifications or [])
+            if v.remediation_status == VerificationStatus.FIXED
+        )
 
         # Build Terraform Findings HTML rows
         tf_rows = []
@@ -101,7 +107,7 @@ class HTMLReporter:
                     <td><code>{esc(a.rule_id)}</code><br><small>{esc(a.rule_name)}</small></td>
                     <td>{esc(a.title)}<br><small class="text-muted">{esc(a.explanation)}</small></td>
                     <td>{eids}</td>
-                    <td><small>{esc(a.mitre_technique or 'N/A')}</small></td>
+                    <td><small>{esc(a.mitre_technique or "N/A")}</small></td>
                 </tr>
                 """
             )
@@ -303,7 +309,7 @@ class HTMLReporter:
                 </tr>
             </thead>
             <tbody>
-                {''.join(tf_rows) if tf_rows else '<tr><td colspan="5">No configuration weaknesses identified.</td></tr>'}
+                {"".join(tf_rows) if tf_rows else '<tr><td colspan="5">No configuration weaknesses identified.</td></tr>'}
             </tbody>
         </table>
 
@@ -320,7 +326,7 @@ class HTMLReporter:
                 </tr>
             </thead>
             <tbody>
-                {''.join(ct_rows) if ct_rows else '<tr><td colspan="6">No suspicious audit events detected.</td></tr>'}
+                {"".join(ct_rows) if ct_rows else '<tr><td colspan="6">No suspicious audit events detected.</td></tr>'}
             </tbody>
         </table>
 
@@ -336,7 +342,7 @@ class HTMLReporter:
                 </tr>
             </thead>
             <tbody>
-                {''.join(verif_rows) if verif_rows else '<tr><td colspan="5">Remediation verification not performed in this session.</td></tr>'}
+                {"".join(verif_rows) if verif_rows else '<tr><td colspan="5">Remediation verification not performed in this session.</td></tr>'}
             </tbody>
         </table>
 

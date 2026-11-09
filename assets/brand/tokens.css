@@ -1,0 +1,89 @@
+/* ==========================================================================
+   CloudSentry Design System — Semantic CSS Variables & Tokens
+   Informed by VoltAgent, OpenDesign, and Floating UI
+   ========================================================================== */
+
+:root {
+  /* ------------------------------------------------------------------------
+     1. Core Surface & Canvas Tokens (Graphite-Dark Hierarchy)
+     ------------------------------------------------------------------------ */
+  --cs-canvas: #101010;
+  --cs-surface: #1A1A1A;
+  --cs-surface-raised: #222222;
+  --cs-surface-input: #232323;
+  --cs-surface-code: #141414;
+  --cs-border: #3D3A39;
+  --cs-border-soft: #303030;
+  --cs-border-subtle: #262626;
+
+  /* ------------------------------------------------------------------------
+     2. Typography & Contrast Tokens (Inter + Monospace)
+     ------------------------------------------------------------------------ */
+  --cs-text: #F2F2F2;
+  --cs-text-strong: #FFFFFF;
+  --cs-text-secondary: #BDBDBD;
+  --cs-text-muted: #8B949E;
+
+  /* ------------------------------------------------------------------------
+     3. Brand Accent Tokens (Electric Mint-Green)
+     ------------------------------------------------------------------------ */
+  --cs-accent: #00D992;
+  --cs-accent-hover: #2FD6A1;
+  --cs-accent-deep: #10B981;
+  --cs-accent-text: #052217;
+  --cs-link: #64C7E8;
+  --cs-focus: #2FD6A1;
+
+  /* ------------------------------------------------------------------------
+     4. Semantic Severity & Lifecycle Tokens (Dark-Mode Dual-Encoded)
+     ------------------------------------------------------------------------ */
+  /* Critical Severity */
+  --cs-crit-text: #FF8888;
+  --cs-crit-bg: #35191D;
+  --cs-crit-border: #7F333C;
+
+  /* High Severity */
+  --cs-high-text: #FFB86B;
+  --cs-high-bg: #332316;
+  --cs-high-border: #87542A;
+
+  /* Medium Severity */
+  --cs-med-text: #F4D06F;
+  --cs-med-bg: #302A17;
+  --cs-med-border: #77642A;
+
+  /* Low Severity */
+  --cs-low-text: #7DB8FF;
+  --cs-low-bg: #17283D;
+  --cs-low-border: #365D88;
+
+  /* Informational Status */
+  --cs-info-text: #AAB8C8;
+  --cs-info-bg: #202A36;
+  --cs-info-border: #36485C;
+
+  /* Verified Fixed Status */
+  --cs-fixed-text: #59D8A8;
+  --cs-fixed-bg: #132D26;
+  --cs-fixed-border: #1F5444;
+
+  /* Accepted Risk Status */
+  --cs-accepted-text: #C2ADFF;
+  --cs-accepted-bg: #29213A;
+  --cs-accepted-border: #544177;
+
+  /* Reopened / Regressed Status */
+  --cs-reopened-text: #FF9B74;
+  --cs-reopened-bg: #36231D;
+  --cs-reopened-border: #804332;
+
+  /* ------------------------------------------------------------------------
+     5. Elevation & Structural Shadow Tokens
+     ------------------------------------------------------------------------ */
+  --cs-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --cs-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.5);
+  --cs-shadow-lg: 0 10px 24px rgba(0, 0, 0, 0.6);
+  --cs-radius-sm: 4px;
+  --cs-radius-md: 6px;
+  --cs-radius-lg: 8px;
+}

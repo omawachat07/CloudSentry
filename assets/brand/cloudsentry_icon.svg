@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <defs>
+    <linearGradient id="csShieldGrad" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E1E1E" />
+      <stop offset="100%" stop-color="#141414" />
+    </linearGradient>
+    <linearGradient id="csMintGrad" x1="16" y1="20" x2="48" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2FD6A1" />
+      <stop offset="100%" stop-color="#00D992" />
+    </linearGradient>
+    <linearGradient id="csBorderGrad" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4D4A48" />
+      <stop offset="100%" stop-color="#303030" />
+    </linearGradient>
+  </defs>
+  
+  <!-- Outer Shield-Hexagon Foundation -->
+  <polygon points="32,4 58,17 58,45 32,60 6,45 6,17" fill="url(#csShieldGrad)" stroke="url(#csBorderGrad)" stroke-width="2" stroke-linejoin="round" />
+  
+  <!-- Geometric Defense Grid / Circuit Accents -->
+  <path d="M 32,7 L 32,15 M 32,49 L 32,57 M 9,19 L 17,23 M 55,19 L 47,23 M 9,43 L 17,39 M 55,43 L 47,39" stroke="#2B2B2B" stroke-width="1.5" stroke-linecap="round" />
+  
+  <!-- Geometric Cloud Silhouette Contour -->
+  <path d="M 20 39 C 16.5 39 14 36.5 14 33 C 14 29.8 16.3 27.3 19.4 27.0 C 20.2 22.8 23.8 19.5 28.2 19.5 C 31.8 19.5 34.9 21.4 36.2 24.4 C 37.4 23.6 38.9 23 40.5 23 C 44.1 23 47 25.9 47 29.5 C 47 30.0 46.9 30.5 46.8 31.0 C 48.7 32.1 50 34.1 50 36.5 C 50 40.1 47.1 43 43.5 43 L 21 43" 
+        fill="none" stroke="url(#csMintGrad)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+  
+  <!-- Central Sentry Eye / Reticle Node -->
+  <circle cx="32" cy="33" r="4" fill="#00D992" />
+  <circle cx="32" cy="33" r="8" fill="none" stroke="#2FD6A1" stroke-width="1.5" stroke-dasharray="3 2" />
+  
+  <!-- Precision Sentry Alignment Crosshairs -->
+  <line x1="32" y1="21" x2="32" y2="24" stroke="#00D992" stroke-width="1.5" stroke-linecap="round" />
+  <line x1="32" y1="42" x2="32" y2="45" stroke="#00D992" stroke-width="1.5" stroke-linecap="round" />
+  <line x1="20" y1="33" x2="23" y2="33" stroke="#00D992" stroke-width="1.5" stroke-linecap="round" />
+  <line x1="41" y1="33" x2="44" y2="33" stroke="#00D992" stroke-width="1.5" stroke-linecap="round" />
+</svg>

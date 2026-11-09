@@ -1,5 +1,6 @@
 """Tests for CloudTrail JSON parser and normalizer."""
-from datetime import datetime, timezone
+
+from datetime import timezone
 import pytest
 from cloudsentry.core.exceptions import CloudTrailParseError
 from cloudsentry.cloudtrail.parser import CloudTrailParser, parse_timestamp_to_utc

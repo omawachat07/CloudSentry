@@ -1,4 +1,5 @@
 """Streamlit analyst workbench for CloudSentry with professional cloud security design system."""
+
 from __future__ import annotations
 
 import json
@@ -7,20 +8,51 @@ from pathlib import Path
 import streamlit as st
 
 from cloudsentry.cloudtrail.parser import CloudTrailParser
+from cloudsentry.core.archive import safe_extract_zip
+from cloudsentry.core.models import BaselineProfile
 from cloudsentry.correlation.correlator import FindingCorrelator
+from cloudsentry.db.manager import get_db
 from cloudsentry.detection.baseline import BaselineAnalyzer
 from cloudsentry.detection.engine import DetectionEngine
 from cloudsentry.remediation.verifier import RemediationVerifier
+from cloudsentry.reporting.csv_reporter import CSVReporter
 from cloudsentry.reporting.html_reporter import HTMLReporter
+import base64
+from PIL import Image
+
 from cloudsentry.reporting.json_reporter import JSONReporter
+from cloudsentry.reporting.multi_reporter import MultiReporter
+from cloudsentry.rules_catalog import RuleCatalog
+from cloudsentry.terraform.cli_validator import validate_terraform_project
 from cloudsentry.terraform.engine import TerraformEngine
 from cloudsentry.version import __version__
+
+# -----------------------------------------------------------------------------
+# Brand Assets & Paths
+# -----------------------------------------------------------------------------
+BRAND_DIR = Path("assets/brand")
+FAVICON_PATH = BRAND_DIR / "favicon.png"
+LOGO_PNG_PATH = BRAND_DIR / "cloudsentry_logo.png"
+ICON_SVG_PATH = BRAND_DIR / "cloudsentry_icon.svg"
+TOKENS_CSS_PATH = BRAND_DIR / "tokens.css"
+TOKENS_CSS = (
+    TOKENS_CSS_PATH.read_text(encoding="utf-8") if TOKENS_CSS_PATH.exists() else ""
+)
+
+
+def get_icon_svg_base64() -> str:
+    """Returns base64 data string of the local brand icon SVG for zero-network embedding."""
+    if ICON_SVG_PATH.exists():
+        return base64.b64encode(ICON_SVG_PATH.read_bytes()).decode("utf-8")
+    return ""
+
 
 # -----------------------------------------------------------------------------
 # Page Configuration
 # -----------------------------------------------------------------------------
 st.set_page_config(
-    page_title="CloudSentry | Cloud Infrastructure Posture & Detection",
+    page_title="CloudSentry | Cloud Security Workbench",
+    page_icon=Image.open(FAVICON_PATH) if FAVICON_PATH.exists() else "🛡️",
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -29,293 +61,433 @@ st.set_page_config(
 # Professional Cloud Security Workbench Design System
 # -----------------------------------------------------------------------------
 st.markdown(
-    """
+    f"""
     <style>
-    @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
+    {TOKENS_CSS}
 
-    /* Design Tokens */
-    :root {
-        --canvas: #F1F5F8;
-        --surface: #FFFFFF;
-        --surface-secondary: #E9F0F4;
-        --sidebar-bg: #142B40;
-        --sidebar-active: #23445B;
-        --sidebar-border: #1C3A54;
-        --sidebar-text: #E9F0F4;
-        --sidebar-muted: #8795A1;
-        --brand-primary: #167887;
-        --brand-hover: #116472;
-        --text-main: #1C2B38;
-        --text-secondary: #657786;
-        --text-muted: #8795A1;
-        --border: #D9E2E8;
-        --border-subtle: #E2EBF0;
-        --critical: #A63838;
-        --critical-bg: #FDF2F2;
-        --critical-border: #F0CDCD;
-        --high: #B65C42;
-        --high-bg: #FDF5F2;
-        --high-border: #F3D2C8;
-        --medium: #A67A32;
-        --medium-bg: #FDF9F0;
-        --medium-border: #ECDDBF;
-        --informational: #3E6E91;
-        --informational-bg: #F0F6FA;
-        --informational-border: #C8DCE8;
-        --positive: #36745B;
-        --positive-bg: #F0F8F4;
-        --positive-border: #C2E2D3;
-        --panel-shadow: 0 1px 3px rgba(20, 43, 64, 0.05);
-    }
+    /* Base Layout & Typography (Inter + Monospace) */
+    html, body, [class*="css"], .stApp {{
+        font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+        background-color: var(--cs-canvas) !important;
+        color: var(--cs-text) !important;
+    }}
 
-    /* Base Layout & Typography */
-    html, body, [class*="css"] {
-        font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    }
-    .stApp {
-        background-color: var(--canvas);
-        color: var(--text-main);
-    }
+    code, pre, .code-evidence, .tech-tag, .metric-num, .status-badge {{
+        font-family: "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace !important;
+    }}
 
-    /* Sidebar Navigation */
-    section[data-testid="stSidebar"] {
-        background-color: var(--sidebar-bg);
-        border-right: 1px solid var(--sidebar-border);
-    }
+    /* Keyboard Focus States (WCAG 2.2 AA / Floating UI) */
+    *:focus-visible {{
+        outline: 2px solid var(--cs-focus) !important;
+        outline-offset: 2px !important;
+    }}
+    button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focus-visible {{
+        outline: 2px solid var(--cs-focus) !important;
+        outline-offset: 2px !important;
+    }}
+
+    /* Sidebar Navigation Container */
+    section[data-testid="stSidebar"] {{
+        background-color: var(--cs-surface) !important;
+        border-right: 1px solid var(--cs-border) !important;
+    }}
     section[data-testid="stSidebar"] h1,
     section[data-testid="stSidebar"] h2,
-    section[data-testid="stSidebar"] h3,
+    section[data-testid="stSidebar"] h3 {{
+        color: var(--cs-text-strong) !important;
+    }}
+    section[data-testid="stSidebar"] h1 {{
+        font-size: 18px !important;
+        font-weight: 700 !important;
+        margin: 2px 0 !important;
+        letter-spacing: -0.3px !important;
+    }}
     section[data-testid="stSidebar"] p,
     section[data-testid="stSidebar"] label,
-    section[data-testid="stSidebar"] span {
-        color: var(--sidebar-text) !important;
-    }
+    section[data-testid="stSidebar"] span,
+    section[data-testid="stSidebar"] li {{
+        color: var(--cs-text) !important;
+    }}
+    section[data-testid="stSidebar"] strong,
+    section[data-testid="stSidebar"] b {{
+        color: var(--cs-text-strong) !important;
+    }}
     section[data-testid="stSidebar"] .stCaption,
-    section[data-testid="stSidebar"] small {
-        color: var(--sidebar-muted) !important;
-    }
-    section[data-testid="stSidebar"] hr {
-        border-color: var(--sidebar-border);
-        margin: 16px 0;
-    }
+    section[data-testid="stSidebar"] small {{
+        color: var(--cs-text-muted) !important;
+    }}
+    section[data-testid="stSidebar"] hr {{
+        border-color: var(--cs-border) !important;
+        margin: 16px 0 !important;
+    }}
 
-    /* Sidebar Primary Action Button */
-    section[data-testid="stSidebar"] button[kind="primary"] {
-        background-color: var(--brand-primary);
-        border: 1px solid var(--brand-hover);
-        color: #FFFFFF !important;
-        font-weight: 600;
-        border-radius: 4px;
-        transition: background-color 0.15s ease;
-    }
-    section[data-testid="stSidebar"] button[kind="primary"]:hover {
-        background-color: var(--brand-hover);
-        border-color: var(--brand-hover);
-    }
+    /* Sidebar Controls & Inputs */
+    section[data-testid="stSidebar"] div[data-baseweb="select"] > div,
+    section[data-testid="stSidebar"] div[data-baseweb="input"] > div {{
+        background-color: var(--cs-surface-input) !important;
+        border: 1px solid var(--cs-border) !important;
+        border-radius: var(--cs-radius-sm) !important;
+        color: var(--cs-text-strong) !important;
+    }}
+    section[data-testid="stSidebar"] div[data-baseweb="select"] span,
+    section[data-testid="stSidebar"] div[data-baseweb="input"] input {{
+        color: var(--cs-text-strong) !important;
+    }}
+    section[data-testid="stSidebar"] .stExpander {{
+        border: 1px solid var(--cs-border) !important;
+        background-color: var(--cs-surface-raised) !important;
+        border-radius: var(--cs-radius-md) !important;
+    }}
+    section[data-testid="stSidebar"] .stExpander summary {{
+        color: var(--cs-text-strong) !important;
+    }}
+    section[data-testid="stSidebar"] .stExpander summary svg {{
+        fill: var(--cs-text-strong) !important;
+    }}
+
+    /* Primary Action Buttons (Electric Mint Background with Dark Text) */
+    button[kind="primary"],
+    .stButton > button[kind="primary"],
+    section[data-testid="stSidebar"] button[kind="primary"] {{
+        background-color: var(--cs-accent) !important;
+        border: 1px solid var(--cs-accent-hover) !important;
+        color: var(--cs-accent-text) !important;
+        font-weight: 600 !important;
+        border-radius: var(--cs-radius-sm) !important;
+        transition: background-color 0.15s ease, box-shadow 0.15s ease !important;
+    }}
+    button[kind="primary"]:hover,
+    .stButton > button[kind="primary"]:hover,
+    section[data-testid="stSidebar"] button[kind="primary"]:hover {{
+        background-color: var(--cs-accent-hover) !important;
+        border-color: var(--cs-accent-hover) !important;
+        color: var(--cs-accent-text) !important;
+        box-shadow: 0 0 10px rgba(0, 217, 146, 0.25) !important;
+    }}
+
+    /* Secondary Buttons */
+    button[kind="secondary"],
+    .stButton > button:not([kind="primary"]) {{
+        background-color: var(--cs-surface-raised) !important;
+        border: 1px solid var(--cs-border) !important;
+        color: var(--cs-text) !important;
+        font-weight: 500 !important;
+        border-radius: var(--cs-radius-sm) !important;
+        transition: all 0.15s ease !important;
+    }}
+    button[kind="secondary"]:hover,
+    .stButton > button:not([kind="primary"]):hover {{
+        background-color: #2A2A2A !important;
+        border-color: var(--cs-border-soft) !important;
+        color: var(--cs-text-strong) !important;
+    }}
+
+    /* Download Buttons */
+    .stDownloadButton > button {{
+        background-color: var(--cs-surface-raised) !important;
+        border: 1px solid var(--cs-border) !important;
+        color: var(--cs-text-strong) !important;
+        font-weight: 600 !important;
+        border-radius: var(--cs-radius-sm) !important;
+        transition: all 0.15s ease !important;
+    }}
+    .stDownloadButton > button:hover {{
+        border-color: var(--cs-accent) !important;
+        color: var(--cs-accent) !important;
+        background-color: rgba(0, 217, 146, 0.08) !important;
+    }}
 
     /* Work surface panels */
-    .workbench-panel {
-        background-color: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: 6px;
-        padding: 20px 24px;
-        margin-bottom: 20px;
-        box-shadow: var(--panel-shadow);
-    }
+    .workbench-panel {{
+        background-color: var(--cs-surface) !important;
+        border: 1px solid var(--cs-border) !important;
+        border-radius: var(--cs-radius-md) !important;
+        padding: 20px 24px !important;
+        margin-bottom: 20px !important;
+        box-shadow: var(--cs-shadow-sm) !important;
+    }}
 
-    .panel-header {
-        margin-bottom: 16px;
-        padding-bottom: 12px;
-        border-bottom: 1px solid var(--border-subtle);
-    }
-    .panel-title {
-        font-size: 20px;
-        font-weight: 700;
-        color: var(--text-main);
-        margin: 0 0 4px 0;
-        letter-spacing: -0.2px;
-    }
-    .panel-subtitle {
-        font-size: 13px;
-        color: var(--text-secondary);
-        margin: 0;
-    }
+    .panel-header {{
+        margin-bottom: 16px !important;
+        padding-bottom: 12px !important;
+        border-bottom: 1px solid var(--cs-border-soft) !important;
+    }}
+    .panel-title {{
+        font-size: 20px !important;
+        font-weight: 700 !important;
+        color: var(--cs-text-strong) !important;
+        margin: 0 0 4px 0 !important;
+        letter-spacing: -0.2px !important;
+    }}
+    .panel-subtitle {{
+        font-size: 13px !important;
+        color: var(--cs-text-secondary) !important;
+        margin: 0 !important;
+    }}
 
     /* Technical Summary Metric Strip */
-    .metric-strip {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-        gap: 12px;
-        margin-bottom: 20px;
-    }
-    .metric-cell {
-        background-color: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: 4px;
-        padding: 14px 16px;
-        box-shadow: var(--panel-shadow);
-    }
-    .metric-num {
-        font-family: "IBM Plex Mono", monospace;
-        font-size: 26px;
-        font-weight: 700;
-        line-height: 1.1;
-        margin-bottom: 4px;
-    }
-    .metric-label {
-        font-size: 11px;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.6px;
-        color: var(--text-secondary);
-    }
-    .metric-detail {
-        font-size: 11px;
-        color: var(--text-muted);
-        margin-top: 4px;
-    }
+    .metric-strip {{
+        display: grid !important;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)) !important;
+        gap: 12px !important;
+        margin-bottom: 20px !important;
+    }}
+    .metric-cell {{
+        background-color: var(--cs-surface) !important;
+        border: 1px solid var(--cs-border) !important;
+        border-radius: var(--cs-radius-sm) !important;
+        padding: 14px 16px !important;
+        box-shadow: var(--cs-shadow-sm) !important;
+        transition: border-color 0.15s ease !important;
+    }}
+    .metric-cell:hover {{
+        border-color: var(--cs-border-soft) !important;
+    }}
+    .metric-num {{
+        font-family: "SFMono-Regular", Menlo, Monaco, Consolas, monospace !important;
+        font-size: 26px !important;
+        font-weight: 700 !important;
+        line-height: 1.1 !important;
+        margin-bottom: 4px !important;
+    }}
+    .metric-label {{
+        font-size: 11px !important;
+        font-weight: 600 !important;
+        text-transform: uppercase !important;
+        letter-spacing: 0.6px !important;
+        color: var(--cs-text-secondary) !important;
+    }}
+    .metric-detail {{
+        font-size: 11px !important;
+        color: var(--cs-text-muted) !important;
+        margin-top: 4px !important;
+    }}
 
-    /* Status & Severity Badges */
-    .status-badge {
-        display: inline-flex;
-        align-items: center;
-        font-family: "IBM Plex Mono", monospace;
-        font-size: 11px;
-        font-weight: 600;
-        letter-spacing: 0.4px;
-        padding: 2px 8px;
-        border-radius: 3px;
-        text-transform: uppercase;
-    }
-    .status-crit {
-        background-color: var(--critical-bg);
-        color: var(--critical);
-        border: 1px solid var(--critical-border);
-    }
-    .status-high {
-        background-color: var(--high-bg);
-        color: var(--high);
-        border: 1px solid var(--high-border);
-    }
-    .status-med {
-        background-color: var(--medium-bg);
-        color: var(--medium);
-        border: 1px solid var(--medium-border);
-    }
-    .status-info {
-        background-color: var(--informational-bg);
-        color: var(--informational);
-        border: 1px solid var(--informational-border);
-    }
-    .status-fixed {
-        background-color: var(--positive-bg);
-        color: var(--positive);
-        border: 1px solid var(--positive-border);
-    }
+    /* Status & Severity Badges (Dual-Encoded) */
+    .status-badge {{
+        display: inline-flex !important;
+        align-items: center !important;
+        font-family: "SFMono-Regular", Menlo, Monaco, Consolas, monospace !important;
+        font-size: 11px !important;
+        font-weight: 600 !important;
+        letter-spacing: 0.4px !important;
+        padding: 2px 8px !important;
+        border-radius: var(--cs-radius-sm) !important;
+        text-transform: uppercase !important;
+    }}
+    .status-crit {{
+        background-color: var(--cs-crit-bg) !important;
+        color: var(--cs-crit-text) !important;
+        border: 1px solid var(--cs-crit-border) !important;
+    }}
+    .status-high {{
+        background-color: var(--cs-high-bg) !important;
+        color: var(--cs-high-text) !important;
+        border: 1px solid var(--cs-high-border) !important;
+    }}
+    .status-med {{
+        background-color: var(--cs-med-bg) !important;
+        color: var(--cs-med-text) !important;
+        border: 1px solid var(--cs-med-border) !important;
+    }}
+    .status-low {{
+        background-color: var(--cs-low-bg) !important;
+        color: var(--cs-low-text) !important;
+        border: 1px solid var(--cs-low-border) !important;
+    }}
+    .status-info {{
+        background-color: var(--cs-info-bg) !important;
+        color: var(--cs-info-text) !important;
+        border: 1px solid var(--cs-info-border) !important;
+    }}
+    .status-fixed {{
+        background-color: var(--cs-fixed-bg) !important;
+        color: var(--cs-fixed-text) !important;
+        border: 1px solid var(--cs-fixed-border) !important;
+    }}
+    .status-accepted {{
+        background-color: var(--cs-accepted-bg) !important;
+        color: var(--cs-accepted-text) !important;
+        border: 1px solid var(--cs-accepted-border) !important;
+    }}
+    .status-reopened {{
+        background-color: var(--cs-reopened-bg) !important;
+        color: var(--cs-reopened-text) !important;
+        border: 1px solid var(--cs-reopened-border) !important;
+    }}
 
     /* Technical identifiers & chips */
-    .tech-tag {
-        display: inline-block;
-        font-family: "IBM Plex Mono", monospace;
-        font-size: 11px;
-        font-weight: 500;
-        padding: 2px 6px;
-        border-radius: 3px;
-        background-color: var(--surface-secondary);
-        color: var(--text-main);
-        border: 1px solid var(--border);
-    }
+    .tech-tag {{
+        display: inline-block !important;
+        font-family: "SFMono-Regular", Menlo, Monaco, Consolas, monospace !important;
+        font-size: 11px !important;
+        font-weight: 500 !important;
+        padding: 2px 8px !important;
+        border-radius: var(--cs-radius-sm) !important;
+        background-color: var(--cs-surface-raised) !important;
+        color: var(--cs-text) !important;
+        border: 1px solid var(--cs-border) !important;
+    }}
 
     /* Code & Evidence Containers */
-    .code-evidence {
-        background-color: #0F1722;
-        color: #E2E8F0;
-        border: 1px solid #1E293B;
-        border-radius: 4px;
-        padding: 10px 14px;
-        font-family: "IBM Plex Mono", monospace;
-        font-size: 12px;
-        margin: 8px 0;
-        overflow-x: auto;
-    }
-    .remediation-guidance {
-        background-color: var(--surface-secondary);
-        border-left: 3px solid var(--brand-primary);
-        border-radius: 0 4px 4px 0;
-        padding: 8px 12px;
-        font-size: 12px;
-        color: var(--text-main);
-        margin: 8px 0;
-    }
+    .code-evidence {{
+        background-color: var(--cs-surface-code) !important;
+        color: #E2E8F0 !important;
+        border: 1px solid var(--cs-border-soft) !important;
+        border-radius: var(--cs-radius-sm) !important;
+        padding: 12px 14px !important;
+        font-family: "SFMono-Regular", Menlo, Monaco, Consolas, monospace !important;
+        font-size: 12px !important;
+        margin: 8px 0 !important;
+        overflow-x: auto !important;
+        line-height: 1.5 !important;
+    }}
+    .remediation-guidance {{
+        background-color: var(--cs-surface-raised) !important;
+        border-left: 3px solid var(--cs-accent) !important;
+        border-radius: 0 var(--cs-radius-sm) var(--cs-radius-sm) 0 !important;
+        padding: 10px 14px !important;
+        font-size: 13px !important;
+        color: var(--cs-text) !important;
+        margin: 8px 0 !important;
+        line-height: 1.4 !important;
+    }}
 
-    /* Tabs Styling */
-    div[data-testid="stTabs"] [role="tablist"] {
-        background-color: var(--surface-secondary);
-        border-radius: 6px;
-        padding: 4px;
-        gap: 4px;
-        border: 1px solid var(--border);
-        margin-bottom: 20px;
-    }
-    div[data-testid="stTabs"] [role="tab"] {
-        border-radius: 4px;
-        font-weight: 500;
-        font-size: 13px;
-        padding: 6px 16px;
-        color: var(--text-secondary);
-        background: transparent;
-        transition: all 0.15s ease;
-        border: 1px solid transparent;
-    }
-    div[data-testid="stTabs"] [role="tab"][aria-selected="true"] {
-        background-color: var(--surface) !important;
-        color: var(--text-main) !important;
-        font-weight: 600;
-        box-shadow: 0 1px 2px rgba(20, 43, 64, 0.08) !important;
-        border: 1px solid var(--border) !important;
-    }
-    div[data-testid="stTabs"] [role="tab"]:hover {
-        color: var(--brand-primary);
-    }
+    /* Tabs Styling - Responsive Wrapping & Non-Clipping */
+    div[data-testid="stTabs"] [role="tablist"] {{
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: 6px !important;
+        background-color: var(--cs-surface) !important;
+        border-radius: var(--cs-radius-md) !important;
+        padding: 6px !important;
+        border: 1px solid var(--cs-border) !important;
+        margin-bottom: 20px !important;
+    }}
+    div[data-testid="stTabs"] [role="tab"] {{
+        border-radius: var(--cs-radius-sm) !important;
+        font-weight: 500 !important;
+        font-size: 13px !important;
+        padding: 6px 14px !important;
+        color: var(--cs-text-secondary) !important;
+        background: transparent !important;
+        transition: all 0.15s ease !important;
+        border: 1px solid transparent !important;
+        white-space: nowrap !important;
+    }}
+    div[data-testid="stTabs"] [role="tab"]:hover {{
+        color: var(--cs-text-strong) !important;
+        background-color: rgba(0, 217, 146, 0.08) !important;
+    }}
+    div[data-testid="stTabs"] [role="tab"][aria-selected="true"] {{
+        background-color: var(--cs-surface-raised) !important;
+        color: var(--cs-text-strong) !important;
+        font-weight: 600 !important;
+        border: 1px solid var(--cs-border) !important;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3) !important;
+        border-bottom: 2px solid var(--cs-accent) !important;
+    }}
 
     /* Filter Bar */
-    .filter-bar {
-        background-color: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: 4px;
-        padding: 12px 16px;
-        margin-bottom: 16px;
-    }
+    .filter-bar {{
+        background-color: var(--cs-surface) !important;
+        border: 1px solid var(--cs-border) !important;
+        border-radius: var(--cs-radius-sm) !important;
+        padding: 12px 16px !important;
+        margin-bottom: 16px !important;
+    }}
 
     /* Sequence Flow List */
-    .sequence-step {
-        display: flex;
-        align-items: flex-start;
-        gap: 12px;
-        padding: 12px 14px;
-        background: var(--surface);
-        border: 1px solid var(--border);
+    .sequence-step {{
+        display: flex !important;
+        align-items: flex-start !important;
+        gap: 12px !important;
+        padding: 12px 14px !important;
+        background: var(--cs-surface-raised) !important;
+        border: 1px solid var(--cs-border) !important;
+        border-radius: var(--cs-radius-sm) !important;
+        margin-bottom: 8px !important;
+    }}
+    .step-index {{
+        background: var(--cs-accent) !important;
+        color: var(--cs-accent-text) !important;
+        font-family: "SFMono-Regular", Menlo, Monaco, Consolas, monospace !important;
+        font-weight: 700 !important;
+        font-size: 11px !important;
+        width: 22px !important;
+        height: 22px !important;
+        border-radius: var(--cs-radius-sm) !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        flex-shrink: 0 !important;
+    }}
+
+    /* Native inputs & selectboxes in main area */
+    div[data-baseweb="select"] > div,
+    div[data-baseweb="input"] > div {{
+        background-color: var(--cs-surface-input) !important;
+        border: 1px solid var(--cs-border) !important;
+        color: var(--cs-text-strong) !important;
+        border-radius: var(--cs-radius-sm) !important;
+    }}
+    div[data-baseweb="select"] span,
+    div[data-baseweb="input"] input {{
+        color: var(--cs-text-strong) !important;
+    }}
+
+    /* Expander in main area */
+    .stExpander {{
+        background-color: var(--cs-surface) !important;
+        border: 1px solid var(--cs-border) !important;
+        border-radius: var(--cs-radius-md) !important;
+    }}
+    .stExpander summary {{
+        color: var(--cs-text-strong) !important;
+    }}
+
+    /* Native dataframes */
+    div[data-testid="stDataFrame"], .stDataFrame {{
+        border: 1px solid var(--cs-border) !important;
+        border-radius: var(--cs-radius-md) !important;
+        background-color: var(--cs-surface) !important;
+    }}
+
+    /* Custom scrollbars */
+    ::-webkit-scrollbar {{
+        width: 8px;
+        height: 8px;
+    }}
+    ::-webkit-scrollbar-track {{
+        background: var(--cs-canvas);
+    }}
+    ::-webkit-scrollbar-thumb {{
+        background: var(--cs-border);
         border-radius: 4px;
-        margin-bottom: 8px;
-    }
-    .step-index {
-        background: var(--brand-primary);
-        color: #FFFFFF;
-        font-family: "IBM Plex Mono", monospace;
-        font-weight: 700;
-        font-size: 11px;
-        width: 22px;
-        height: 22px;
-        border-radius: 3px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        flex-shrink: 0;
-    }
+    }}
+    ::-webkit-scrollbar-thumb:hover {{
+        background: var(--cs-border-soft);
+    }}
     </style>
     """,
     unsafe_allow_html=True,
 )
+
+# -----------------------------------------------------------------------------
+# Database & Workspace Initialization
+# -----------------------------------------------------------------------------
+db = get_db()
+workspaces = db.list_workspaces()
+if not workspaces:
+    db.create_workspace("Personal AWS Lab", "Local experimentation sandbox", "Lab")
+    workspaces = db.list_workspaces()
+
+if "active_workspace_id" not in st.session_state:
+    st.session_state.active_workspace_id = workspaces[0]["id"]
+
+# Ensure current active workspace is valid
+active_ws = db.get_workspace(st.session_state.active_workspace_id) or workspaces[0]
+st.session_state.active_workspace_id = active_ws["id"]
 
 # -----------------------------------------------------------------------------
 # Default Scenarios Configuration
@@ -338,14 +510,26 @@ if "baseline_deviations" not in st.session_state:
     st.session_state.baseline_deviations = []
 if "verifications" not in st.session_state:
     st.session_state.verifications = []
+if "is_synthetic_demo" not in st.session_state:
+    st.session_state.is_synthetic_demo = True
 if "vuln_content" not in st.session_state:
-    st.session_state.vuln_content = DEFAULT_VULN_TF.read_text(encoding="utf-8") if DEFAULT_VULN_TF.is_file() else ""
+    st.session_state.vuln_content = (
+        DEFAULT_VULN_TF.read_text(encoding="utf-8") if DEFAULT_VULN_TF.is_file() else ""
+    )
 if "rem_content" not in st.session_state:
-    st.session_state.rem_content = DEFAULT_REM_TF.read_text(encoding="utf-8") if DEFAULT_REM_TF.is_file() else ""
+    st.session_state.rem_content = (
+        DEFAULT_REM_TF.read_text(encoding="utf-8") if DEFAULT_REM_TF.is_file() else ""
+    )
 if "ct_content" not in st.session_state:
-    st.session_state.ct_content = DEFAULT_CT.read_text(encoding="utf-8") if DEFAULT_CT.is_file() else ""
+    st.session_state.ct_content = (
+        DEFAULT_CT.read_text(encoding="utf-8") if DEFAULT_CT.is_file() else ""
+    )
 if "baseline_content" not in st.session_state:
-    st.session_state.baseline_content = DEFAULT_BASELINE.read_text(encoding="utf-8") if DEFAULT_BASELINE.is_file() else ""
+    st.session_state.baseline_content = (
+        DEFAULT_BASELINE.read_text(encoding="utf-8")
+        if DEFAULT_BASELINE.is_file()
+        else ""
+    )
 
 
 def run_full_pipeline() -> None:
@@ -358,7 +542,9 @@ def run_full_pipeline() -> None:
 
     ct_parser = CloudTrailParser()
     try:
-        st.session_state.ct_records = ct_parser.parse_string(st.session_state.ct_content)
+        st.session_state.ct_records = ct_parser.parse_string(
+            st.session_state.ct_content
+        )
     except Exception as e:
         st.session_state.ct_records = []
         st.session_state.pipeline_error = f"CloudTrail parsing failed: {e}"
@@ -368,10 +554,11 @@ def run_full_pipeline() -> None:
 
     try:
         base_data = json.loads(st.session_state.baseline_content)
-        from cloudsentry.core.models import BaselineProfile
         b_profile = BaselineProfile(**base_data)
         b_analyzer = BaselineAnalyzer(b_profile)
-        st.session_state.baseline_deviations = b_analyzer.analyze(st.session_state.ct_records)
+        st.session_state.baseline_deviations = b_analyzer.analyze(
+            st.session_state.ct_records
+        )
     except Exception:
         st.session_state.baseline_deviations = []
 
@@ -389,24 +576,48 @@ def run_full_pipeline() -> None:
         st.session_state.verifications = []
         st.session_state.diff_str = ""
 
+    # Persist scan to SQLite database
+    try:
+        scan_id = db.record_scan(
+            workspace_id=st.session_state.active_workspace_id,
+            scan_type="CORRELATED",
+            input_source="DEMO_SCENARIO"
+            if st.session_state.is_synthetic_demo
+            else "USER_UPLOAD",
+            uploaded_filenames=["vulnerable.tf", "cloudtrail_events.json"],
+            processed_count=len(st.session_state.ct_records) + 1,
+            ruleset_version="2.0.0",
+            findings=[f.model_dump() for f in st.session_state.tf_findings],
+            errors_and_warnings=[st.session_state.pipeline_error]
+            if st.session_state.get("pipeline_error")
+            else [],
+            status="COMPLETED",
+        )
+        st.session_state.last_scan_id = scan_id
+    except Exception:
+        pass
+
 
 # -----------------------------------------------------------------------------
-# Sidebar Navigation & Context
+# Sidebar Navigation & Workspace Controls
 # -----------------------------------------------------------------------------
 with st.sidebar:
+    if LOGO_PNG_PATH.exists():
+        st.image(str(LOGO_PNG_PATH), use_container_width=True)
     st.title("CloudSentry")
-    st.caption(f"Infrastructure Posture & Detection Workbench | v{__version__}")
+    st.caption(f"CLOUD SECURITY WORKBENCH | v{__version__}")
 
     st.markdown(
         """
-        <div style="background-color: #1A3650; border: 1px solid #23445B; border-radius: 4px; padding: 12px; margin-bottom: 16px;">
-            <div style="font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: #8795A1;">
-                Operating Mode
+        <div style="background-color: var(--cs-surface-raised); border: 1px solid var(--cs-border); border-radius: var(--cs-radius-sm); padding: 10px 12px; margin-bottom: 14px;">
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+                <span style="font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--cs-text-secondary);">Operating Mode</span>
+                <span style="display: inline-block; width: 7px; height: 7px; border-radius: 50%; background-color: var(--cs-accent); box-shadow: 0 0 6px var(--cs-accent);"></span>
             </div>
-            <div style="font-size: 13px; font-weight: 600; color: #FFFFFF; margin-top: 2px;">
+            <div style="font-size: 13px; font-weight: 600; color: var(--cs-text-strong); margin-top: 3px;">
                 Offline Static & Audit Sandbox
             </div>
-            <div style="font-size: 11px; color: #8795A1; margin-top: 4px;">
+            <div style="font-size: 11px; color: var(--cs-text-muted); margin-top: 3px;">
                 Zero AWS API calls &bull; Local parsing only
             </div>
         </div>
@@ -414,8 +625,82 @@ with st.sidebar:
         unsafe_allow_html=True,
     )
 
+    # Workspace Switcher
+    st.markdown("### Active Workspace")
+    ws_options = [w["id"] for w in workspaces]
+    ws_names = {w["id"]: f"{w['name']} ({w['environment']})" for w in workspaces}
+
+    def _on_ws_change():
+        pass
+
+    selected_ws = st.selectbox(
+        "Select Workspace",
+        options=ws_options,
+        index=ws_options.index(st.session_state.active_workspace_id)
+        if st.session_state.active_workspace_id in ws_options
+        else 0,
+        format_func=lambda x: ws_names.get(x, x),
+        label_visibility="collapsed",
+    )
+    if selected_ws != st.session_state.active_workspace_id:
+        st.session_state.active_workspace_id = selected_ws
+        active_ws = db.get_workspace(selected_ws) or active_ws
+        st.rerun()
+
+    # Workspace Details Card
+    st.markdown(
+        f"""
+        <div style="background: var(--cs-surface-raised); border: 1px solid var(--cs-border); border-radius: var(--cs-radius-sm); padding: 10px 12px; margin-bottom: 12px; font-size: 12px;">
+            <div style="color: var(--cs-text); margin-bottom: 3px;"><b>Environment:</b> <span style="color: var(--cs-text-secondary);">{active_ws.get("environment")}</span></div>
+            <div style="color: var(--cs-text); margin-bottom: 3px;"><b>Account Alias:</b> <span style="color: var(--cs-text-secondary);">{active_ws.get("account_alias") or "local-sandbox"}</span></div>
+            <div style="color: var(--cs-text); margin-bottom: 3px;"><b>Default Region:</b> <span style="color: var(--cs-text-secondary);">{active_ws.get("default_region")}</span></div>
+            <div style="font-size: 11px; color: var(--cs-text-muted); margin-top: 6px;">Created: {active_ws.get("created_at", "")[:10]}</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    # Create New Workspace Form Expander
+    with st.expander("➕ Create New Workspace", expanded=False):
+        with st.form("create_ws_form"):
+            new_ws_name = st.text_input(
+                "Workspace Name", placeholder="e.g. Staging AWS Stack"
+            )
+            new_ws_desc = st.text_input("Description", placeholder="Pre-prod audit")
+            new_ws_env = st.selectbox(
+                "Environment", ["Production", "Development", "Lab", "Assessment"]
+            )
+            new_ws_alias = st.text_input(
+                "Account Alias (Optional)", placeholder="aws-acct-alias"
+            )
+            new_ws_region = st.selectbox(
+                "Default Region",
+                ["us-east-1", "us-west-2", "eu-west-1", "ap-southeast-1"],
+            )
+            create_submitted = st.form_submit_button(
+                "Create Workspace", use_container_width=True
+            )
+            if create_submitted and new_ws_name.strip():
+                try:
+                    new_w = db.create_workspace(
+                        name=new_ws_name.strip(),
+                        description=new_ws_desc.strip(),
+                        environment=new_ws_env,
+                        account_alias=new_ws_alias.strip() if new_ws_alias else None,
+                        default_region=new_ws_region,
+                    )
+                    st.session_state.active_workspace_id = new_w["id"]
+                    st.success(f"Created '{new_ws_name}'!")
+                    st.rerun()
+                except Exception as e:
+                    st.error(f"Error: {e}")
+
+    st.markdown("---")
     st.markdown("### Assessment Scenarios")
-    if st.button("Load 'Operation Exposed Cloud'", use_container_width=True, type="primary"):
+    if st.button(
+        "Load 'Operation Exposed Cloud'", use_container_width=True, type="primary"
+    ):
+        st.session_state.is_synthetic_demo = True
         st.session_state.vuln_content = DEFAULT_VULN_TF.read_text(encoding="utf-8")
         st.session_state.rem_content = DEFAULT_REM_TF.read_text(encoding="utf-8")
         st.session_state.ct_content = DEFAULT_CT.read_text(encoding="utf-8")
@@ -423,18 +708,23 @@ with st.sidebar:
         run_full_pipeline()
         st.success("Loaded & Analyzed Operation Exposed Cloud!")
 
+    # Dynamic Rule Count Reconciliation
+    rule_catalog = RuleCatalog()
+    total_preventative = len(rule_catalog.get_preventative_rules())
+    total_detective = len(rule_catalog.get_detective_rules())
+    total_rules = len(rule_catalog.get_all_rules())
+
     st.markdown("---")
-    st.markdown("### Core Capabilities")
+    st.markdown("### Ruleset & Engine")
     st.markdown(
-        """
-        - **HCL AST Parsing** (`python-hcl2`)
-        - **Audit Normalization** (UTC timestamps)
-        - **Sequence Detection** (MITRE T1098/T1078)
-        - **Baseline Deviation Profiling**
-        - **Remediation Verification** (Dual-run)
+        f"""
+        - **Engine:** CloudSentry v{__version__}
+        - **Rule Catalog:** {total_rules} Total ({total_preventative} Preventative, {total_detective} Detective)
+        - **Standard Scenario Suite:** 15 Preventative / 6 Detective
+        - **Database:** Local SQLite (`cloudsentry.db`)
+        - **Archive Support:** Safe ZIP / Tar
         """
     )
-    st.markdown("---")
     st.caption("Deterministic local analysis. No credentials requested or stored.")
 
 
@@ -448,17 +738,53 @@ if st.session_state.get("pipeline_error"):
 
 
 # -----------------------------------------------------------------------------
+# Main Application Brand Header
+# -----------------------------------------------------------------------------
+icon_b64 = get_icon_svg_base64()
+icon_img_tag = (
+    f'<img src="data:image/svg+xml;base64,{icon_b64}" width="28" height="28" style="vertical-align: middle;" alt="CloudSentry" />'
+    if icon_b64
+    else '<span style="font-size: 20px;">🛡️</span>'
+)
+
+st.markdown(
+    f"""
+    <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: var(--cs-surface); border: 1px solid var(--cs-border); border-radius: var(--cs-radius-md); margin-bottom: 16px; box-shadow: var(--cs-shadow-sm); flex-wrap: wrap; gap: 8px;">
+        <div style="display: flex; align-items: center; gap: 10px;">
+            {icon_img_tag}
+            <div>
+                <span style="font-size: 15px; font-weight: 700; color: var(--cs-text-strong); letter-spacing: -0.3px;">Cloud<span style="color: var(--cs-accent);">Sentry</span></span>
+                <span style="font-size: 10px; font-weight: 600; color: var(--cs-text-secondary); background: var(--cs-surface-raised); border: 1px solid var(--cs-border-soft); padding: 2px 6px; border-radius: var(--cs-radius-sm); margin-left: 8px; letter-spacing: 0.5px;">WORKBENCH</span>
+            </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px; font-size: 12px; color: var(--cs-text-secondary);">
+            <span>Workspace: <strong style="color: var(--cs-text-strong);">{active_ws.get("name")}</strong> ({active_ws.get("environment")})</span>
+            <span style="color: var(--cs-border);">|</span>
+            <span style="background: var(--cs-surface-raised); color: var(--cs-accent); border: 1px solid var(--cs-border); padding: 2px 8px; border-radius: var(--cs-radius-sm); font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px;">
+                <span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background-color: var(--cs-accent);"></span>
+                OFFLINE SANDBOX &bull; v{__version__}
+            </span>
+        </div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+
+
+# -----------------------------------------------------------------------------
 # Main Tabs Navigation
 # -----------------------------------------------------------------------------
-tabs = st.tabs([
-    "Overview",
-    "Terraform Scanner",
-    "CloudTrail Investigator",
-    "Suspicious Detections",
-    "Baseline Analysis",
-    "Remediation & Verification",
-    "Correlated Reports",
-])
+tabs = st.tabs(
+    [
+        "Overview",
+        "Terraform Scanner",
+        "CloudTrail Investigator",
+        "Suspicious Detections",
+        "Baseline Analysis",
+        "Remediation & Verification",
+        "Correlated Reports",
+    ]
+)
 
 
 # -----------------------------------------------------------------------------
@@ -473,7 +799,13 @@ def format_severity_badge(severity_val: str) -> str:
     elif s == "MEDIUM":
         return '<span class="status-badge status-med">MEDIUM</span>'
     elif s == "LOW":
-        return '<span class="status-badge status-info">LOW</span>'
+        return '<span class="status-badge status-low">LOW</span>'
+    elif s in ("FIXED", "FIXED_VERIFIED", "VERIFIED"):
+        return '<span class="status-badge status-fixed">FIXED</span>'
+    elif s == "ACCEPTED_RISK":
+        return '<span class="status-badge status-accepted">ACCEPTED RISK</span>'
+    elif s == "REOPENED":
+        return '<span class="status-badge status-reopened">REOPENED</span>'
     return f'<span class="status-badge status-info">{s}</span>'
 
 
@@ -481,18 +813,31 @@ def format_severity_badge(severity_val: str) -> str:
 # TAB 1: EXECUTIVE OVERVIEW
 # =============================================================================
 with tabs[0]:
+    demo_badge = (
+        '<span class="tech-tag" style="background: var(--cs-med-bg); color: var(--cs-med-text); border: 1px solid var(--cs-med-border); font-weight: 600;">SYNTHETIC DEMONSTRATION DATA</span>'
+        if st.session_state.is_synthetic_demo
+        else '<span class="tech-tag" style="background: var(--cs-fixed-bg); color: var(--cs-fixed-text); border: 1px solid var(--cs-fixed-border); font-weight: 600;">USER UPLOADED ASSESSMENT</span>'
+    )
+
     st.markdown(
-        """
+        f"""
         <div class="workbench-panel" style="margin-bottom: 16px;">
-            <div class="panel-title">Cloud Infrastructure Security Posture & Investigation</div>
-            <div class="panel-subtitle">
-                Correlated evaluation of preventative Infrastructure-as-Code weaknesses (Terraform HCL) 
-                and observed runtime audit event patterns (AWS CloudTrail).
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px;">
+                <div>
+                    <div class="panel-title">Cloud Infrastructure Security Posture & Investigation</div>
+                    <div class="panel-subtitle">
+                        Workspace: <b>{active_ws.get("name")}</b> ({active_ws.get("environment")}) &bull;
+                        Correlated evaluation of preventative IaC weaknesses and runtime CloudTrail audit events.
+                    </div>
+                </div>
+                {demo_badge}
             </div>
             <div style="margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap;">
                 <span class="tech-tag">Scenario: Operation Exposed Cloud</span>
                 <span class="tech-tag">Target: AWS S3, EC2 Security Groups, IAM, CloudTrail</span>
-                <span class="tech-tag">Rules: 15 Preventative / 6 Detective</span>
+                <span class="tech-tag">Catalog: {total_preventative} Preventative / {total_detective} Detective ({total_rules} Total)</span>
+                <span class="tech-tag">Scenario Scan: 15 Preventative / 6 Detective</span>
+                <span class="tech-tag">Scan ID: {st.session_state.get("last_scan_id", "Initial")}</span>
             </div>
         </div>
         """,
@@ -500,11 +845,19 @@ with tabs[0]:
     )
 
     # Technical Summary Metric Strip
-    crit_count = sum(1 for f in st.session_state.tf_findings if f.severity.value == "CRITICAL")
-    high_count = sum(1 for f in st.session_state.tf_findings if f.severity.value == "HIGH")
+    crit_count = sum(
+        1 for f in st.session_state.tf_findings if f.severity.value == "CRITICAL"
+    )
+    high_count = sum(
+        1 for f in st.session_state.tf_findings if f.severity.value == "HIGH"
+    )
     total_events = len(st.session_state.ct_records)
     total_alerts = len(st.session_state.ct_alerts)
-    fixed_count = sum(1 for v in st.session_state.verifications if v.remediation_status.value == "FIXED")
+    fixed_count = sum(
+        1
+        for v in st.session_state.verifications
+        if v.remediation_status.value in ("FIXED", "FIXED_VERIFIED")
+    )
     total_verifs = len(st.session_state.verifications)
     total_tf = len(st.session_state.tf_findings)
 
@@ -512,27 +865,27 @@ with tabs[0]:
         f"""
         <div class="metric-strip">
             <div class="metric-cell">
-                <div class="metric-num" style="color: var(--critical);">{crit_count}</div>
+                <div class="metric-num" style="color: var(--cs-crit-text);">{crit_count}</div>
                 <div class="metric-label">Critical Weaknesses</div>
                 <div class="metric-detail">{crit_count} of {total_tf} total findings</div>
             </div>
             <div class="metric-cell">
-                <div class="metric-num" style="color: var(--high);">{high_count}</div>
+                <div class="metric-num" style="color: var(--cs-high-text);">{high_count}</div>
                 <div class="metric-label">High Severity Risks</div>
                 <div class="metric-detail">{high_count} of {total_tf} total findings</div>
             </div>
             <div class="metric-cell">
-                <div class="metric-num" style="color: var(--brand-primary);">{total_events}</div>
+                <div class="metric-num" style="color: var(--cs-text-strong);">{total_events}</div>
                 <div class="metric-label">CloudTrail Events</div>
                 <div class="metric-detail">Normalized UTC records</div>
             </div>
             <div class="metric-cell">
-                <div class="metric-num" style="color: var(--brand-hover);">{total_alerts}</div>
+                <div class="metric-num" style="color: var(--cs-accent);">{total_alerts}</div>
                 <div class="metric-label">Active Detections</div>
                 <div class="metric-detail">{total_alerts} suspicious indicators</div>
             </div>
             <div class="metric-cell">
-                <div class="metric-num" style="color: var(--positive);">{fixed_count}/{total_verifs}</div>
+                <div class="metric-num" style="color: var(--cs-fixed-text);">{fixed_count}/{total_verifs}</div>
                 <div class="metric-label">Verified Remediations</div>
                 <div class="metric-detail">100% same-rule verification</div>
             </div>
@@ -563,10 +916,10 @@ with tabs[0]:
             badge = format_severity_badge(f.severity.value)
             st.markdown(
                 f"""
-                <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; background: var(--surface-secondary); border: 1px solid var(--border-subtle); border-radius: 4px; margin-bottom: 6px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; background: var(--cs-surface-raised); border: 1px solid var(--cs-border-soft); border-radius: var(--cs-radius-sm); margin-bottom: 8px;">
                     <div>
-                        <div style="font-weight: 600; font-size: 13px; color: var(--text-main);">{f.rule_name}</div>
-                        <div style="font-size: 11px; color: var(--text-muted); font-family: 'IBM Plex Mono', monospace;">{f.affected_resource}</div>
+                        <div style="font-weight: 600; font-size: 13px; color: var(--cs-text-strong);">{f.rule_name}</div>
+                        <div style="font-size: 11px; color: var(--cs-text-muted); font-family: 'SFMono-Regular', Menlo, Consolas, monospace;">{f.affected_resource}</div>
                     </div>
                     {badge}
                 </div>
@@ -595,10 +948,10 @@ with tabs[0]:
             badge = format_severity_badge(a.severity.value)
             st.markdown(
                 f"""
-                <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; background: var(--surface-secondary); border: 1px solid var(--border-subtle); border-radius: 4px; margin-bottom: 6px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; background: var(--cs-surface-raised); border: 1px solid var(--cs-border-soft); border-radius: var(--cs-radius-sm); margin-bottom: 8px;">
                     <div>
-                        <div style="font-weight: 600; font-size: 13px; color: var(--text-main);">{a.title}</div>
-                        <div style="font-size: 11px; color: var(--text-muted); font-family: 'IBM Plex Mono', monospace;">Rule: {a.rule_id} &bull; Supporting Events: {len(a.supporting_event_ids)}</div>
+                        <div style="font-weight: 600; font-size: 13px; color: var(--cs-text-strong);">{a.title}</div>
+                        <div style="font-size: 11px; color: var(--cs-text-muted); font-family: 'SFMono-Regular', Menlo, Consolas, monospace;">Rule: {a.rule_id} &bull; Supporting Events: {len(a.supporting_event_ids)}</div>
                     </div>
                     {badge}
                 </div>
@@ -618,20 +971,68 @@ with tabs[1]:
         <div class="panel-header">
             <div class="panel-title">Terraform Configuration Security Scanner</div>
             <div class="panel-subtitle">
-                Abstract Syntax Tree inspection using <code>python-hcl2</code> with brace-depth line tracking and variable expression quarantine.
+                Abstract Syntax Tree inspection supporting <code>.tf</code>, <code>.tf.json</code>, and safe <code>.zip</code> project archives.
             </div>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    with st.expander("Upload Custom Terraform File (.tf)", expanded=False):
-        uploaded_tf = st.file_uploader("Upload custom Terraform configuration (.tf)", type=["tf"], key="tf_uploader")
+    with st.expander(
+        "Upload Custom Terraform Files / Archives (.tf, .json, .zip)", expanded=False
+    ):
+        uploaded_tf = st.file_uploader(
+            "Upload custom Terraform configuration (.tf, .tf.json, or .zip archive)",
+            type=["tf", "json", "zip"],
+            key="tf_uploader",
+        )
         if uploaded_tf:
-            st.session_state.vuln_content = uploaded_tf.getvalue().decode("utf-8")
-            if st.button("Re-scan Uploaded Terraform", type="primary"):
-                run_full_pipeline()
-                st.rerun()
+            fname = uploaded_tf.name
+            if fname.endswith(".zip"):
+                try:
+                    import tempfile
+
+                    with tempfile.TemporaryDirectory(
+                        prefix="cloudsentry_ui_zip_"
+                    ) as td:
+                        extracted = safe_extract_zip(uploaded_tf.getvalue(), td)
+                        tf_engine = TerraformEngine()
+                        parsed = tf_engine.parser.parse_directory(td)
+                        st.session_state.tf_findings = tf_engine.analyze_parsed_files(
+                            parsed
+                        )
+                        st.session_state.is_synthetic_demo = False
+                        st.success(
+                            f"Extracted and scanned {len(extracted)} files from {fname} ({len(st.session_state.tf_findings)} findings)!"
+                        )
+                except Exception as e:
+                    st.error(f"Archive extraction failed: {e}")
+            else:
+                st.session_state.vuln_content = uploaded_tf.getvalue().decode("utf-8")
+                st.session_state.is_synthetic_demo = False
+                if st.button("Re-scan Uploaded Terraform", type="primary"):
+                    run_full_pipeline()
+                    st.rerun()
+
+    # Optional Local Terraform CLI Validation
+    with st.expander(
+        "Optional Terraform CLI Schema Validation (`terraform validate`)",
+        expanded=False,
+    ):
+        enable_cli_val = st.checkbox(
+            "Enable local Terraform CLI validation on active scenario directory",
+            value=False,
+        )
+        if enable_cli_val:
+            cli_res = validate_terraform_project(SCENARIOS_DIR)
+            if cli_res.is_available:
+                if cli_res.is_valid:
+                    st.success(f"Terraform CLI Check: {cli_res.status_message}")
+                else:
+                    st.warning(f"Terraform CLI Check: {cli_res.status_message}")
+            else:
+                st.info(cli_res.status_message)
+            st.caption(cli_res.disclaimer)
 
     # Filter Toolbar
     st.markdown('<div class="filter-bar">', unsafe_allow_html=True)
@@ -643,11 +1044,14 @@ with tabs[1]:
             default=["CRITICAL", "HIGH", "MEDIUM"],
         )
     with col_filter2:
-        search_query = st.text_input("Search findings by rule ID, resource address, or keyword", "")
-    st.markdown('</div>', unsafe_allow_html=True)
+        search_query = st.text_input(
+            "Search findings by rule ID, resource address, or keyword", ""
+        )
+    st.markdown("</div>", unsafe_allow_html=True)
 
     filtered_findings = [
-        f for f in st.session_state.tf_findings
+        f
+        for f in st.session_state.tf_findings
         if f.severity.value in sev_filter
         and (
             search_query.lower() in f.rule_id.lower()
@@ -663,7 +1067,11 @@ with tabs[1]:
     else:
         for idx, f in enumerate(filtered_findings, 1):
             sev_badge = format_severity_badge(f.severity.value)
-            line_info = f"Lines {f.line_start}–{f.line_end}" if f.line_start else "Line Range N/A"
+            line_info = (
+                f"Lines {f.line_start}–{f.line_end}"
+                if f.line_start
+                else "Line Range N/A"
+            )
 
             with st.container():
                 st.markdown(
@@ -672,22 +1080,22 @@ with tabs[1]:
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                                 {sev_badge}
-                                <span style="font-weight: 700; font-size: 14px; color: var(--text-main);">{f.rule_name}</span>
+                                <span style="font-weight: 700; font-size: 14px; color: var(--cs-text-strong);">{f.rule_name}</span>
                                 <span class="tech-tag">{f.rule_id}</span>
                             </div>
                             <span class="tech-tag">{line_info}</span>
                         </div>
-                        <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 6px;">
-                            <strong>Affected Resource:</strong> <code>{f.affected_resource}</code> &bull; Source: <code>{f.source_file}</code>
+                        <div style="font-size: 12px; color: var(--cs-text-muted); margin-bottom: 6px;">
+                            <strong style="color: var(--cs-text-secondary);">Affected Resource:</strong> <code>{f.affected_resource}</code> &bull; Source: <code>{f.source_file}</code>
                         </div>
-                        <div style="font-size: 13px; color: var(--text-main); margin-bottom: 6px;">
+                        <div style="font-size: 13px; color: var(--cs-text); margin-bottom: 6px;">
                             {f.description}
                         </div>
                         <div class="code-evidence">
-                            <strong>Evidence:</strong> {f.evidence_text}
+                            <strong style="color: var(--cs-text-secondary);">Evidence:</strong> {f.evidence_text}
                         </div>
                         <div class="remediation-guidance">
-                            <strong>Remediation:</strong> {f.recommended_remediation}
+                            <strong style="color: var(--cs-text-strong);">Remediation:</strong> {f.recommended_remediation}
                         </div>
                     </div>
                     """,
@@ -704,17 +1112,22 @@ with tabs[2]:
         <div class="panel-header">
             <div class="panel-title">AWS CloudTrail Audit Log Investigator</div>
             <div class="panel-subtitle">
-                Normalized UTC audit events, identity attribution provenance, and raw event record inspector.
+                Normalized UTC audit events, JSON/JSONL stream parser with fault tolerance, and raw payload inspector.
             </div>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    with st.expander("Upload Custom CloudTrail JSON File", expanded=False):
-        uploaded_ct = st.file_uploader("Upload CloudTrail JSON log file", type=["json"], key="ct_uploader")
+    with st.expander("Upload Custom CloudTrail Logs (.json or .jsonl)", expanded=False):
+        uploaded_ct = st.file_uploader(
+            "Upload CloudTrail JSON or JSONL log file",
+            type=["json", "jsonl"],
+            key="ct_uploader",
+        )
         if uploaded_ct:
             st.session_state.ct_content = uploaded_ct.getvalue().decode("utf-8")
+            st.session_state.is_synthetic_demo = False
             if st.button("Re-parse Uploaded CloudTrail", type="primary"):
                 run_full_pipeline()
                 st.rerun()
@@ -725,19 +1138,27 @@ with tabs[2]:
     with f1:
         ev_filter = st.text_input("Filter by Event Name (e.g. PutBucketPolicy)", "")
     with f2:
-        ident_filter = st.text_input("Filter by User/Principal (e.g. contractor-dev)", "")
+        ident_filter = st.text_input(
+            "Filter by User/Principal (e.g. contractor-dev)", ""
+        )
     with f3:
         region_filter = st.text_input("Filter by AWS Region (e.g. us-east-1)", "")
-    st.markdown('</div>', unsafe_allow_html=True)
+    st.markdown("</div>", unsafe_allow_html=True)
 
     filtered_records = [
-        r for r in st.session_state.ct_records
+        r
+        for r in st.session_state.ct_records
         if (not ev_filter or ev_filter.lower() in r.event_name.lower())
-        and (not ident_filter or ident_filter.lower() in (r.user_name or r.arn or "").lower())
+        and (
+            not ident_filter
+            or ident_filter.lower() in (r.user_name or r.arn or "").lower()
+        )
         and (not region_filter or region_filter.lower() in r.aws_region.lower())
     ]
 
-    st.markdown(f"**Displaying {len(filtered_records)} Normalized Event(s) (Chronological Order):**")
+    st.markdown(
+        f"**Displaying {len(filtered_records)} Normalized Event(s) (Chronological Order):**"
+    )
 
     records_table = [
         {
@@ -759,7 +1180,9 @@ with tabs[2]:
         selected_idx = st.selectbox(
             "Select event to inspect complete JSON record:",
             options=range(len(filtered_records)),
-            format_func=lambda i: f"[{filtered_records[i].event_time.strftime('%H:%M:%S')}] {filtered_records[i].event_name} by {filtered_records[i].user_name or 'N/A'}",
+            format_func=lambda i: (
+                f"[{filtered_records[i].event_time.strftime('%H:%M:%S')}] {filtered_records[i].event_name} by {filtered_records[i].user_name or 'N/A'}"
+            ),
         )
         st.json(filtered_records[selected_idx].raw_json)
 
@@ -783,26 +1206,26 @@ with tabs[3]:
     # Attack Sequence Card
     st.markdown(
         """
-        <div class="workbench-panel" style="border-left: 3px solid var(--critical); margin-bottom: 16px;">
+        <div class="workbench-panel" style="border-left: 3px solid var(--cs-crit-border); margin-bottom: 16px;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
                 <div style="display: flex; align-items: center; gap: 8px;">
                     <span class="status-badge status-crit">CRITICAL SEQUENCE</span>
-                    <span style="font-weight: 700; color: var(--text-main); font-size: 15px;">CS-CT-SEQ-001: Privilege Escalation & Persistence Attack Path</span>
+                    <span style="font-weight: 700; color: var(--cs-text-strong); font-size: 15px;">CS-CT-SEQ-001: Privilege Escalation & Persistence Attack Path</span>
                 </div>
                 <span class="tech-tag">MITRE T1098 / T1078.004</span>
             </div>
             <div class="sequence-step">
                 <div class="step-index">1</div>
                 <div>
-                    <div style="font-weight: 600; color: var(--text-main); font-size: 13px;">Stage 1: Administrator Privilege Elevation (AttachUserPolicy)</div>
-                    <div style="font-size: 12px; color: var(--text-muted);">Principal <code>contractor-dev</code> granted <code>AdministratorAccess</code> policy at 14:32:10 UTC.</div>
+                    <div style="font-weight: 600; color: var(--cs-text-strong); font-size: 13px;">Stage 1: Administrator Privilege Elevation (AttachUserPolicy)</div>
+                    <div style="font-size: 12px; color: var(--cs-text-muted);">Principal <code>contractor-dev</code> granted <code>AdministratorAccess</code> policy at 14:32:10 UTC.</div>
                 </div>
             </div>
             <div class="sequence-step">
                 <div class="step-index">2</div>
                 <div>
-                    <div style="font-weight: 600; color: var(--text-main); font-size: 13px;">Stage 2: Persistent Credential Generation (CreateAccessKey)</div>
-                    <div style="font-size: 12px; color: var(--text-muted);">Access key created for <code>contractor-dev</code> 12 minutes later at 14:44:00 UTC (within 60m threshold).</div>
+                    <div style="font-weight: 600; color: var(--cs-text-strong); font-size: 13px;">Stage 2: Persistent Credential Generation (CreateAccessKey)</div>
+                    <div style="font-size: 12px; color: var(--cs-text-muted);">Access key created for <code>contractor-dev</code> 12 minutes later at 14:44:00 UTC (within 60m threshold).</div>
                 </div>
             </div>
         </div>
@@ -820,19 +1243,46 @@ with tabs[3]:
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                     <div style="display: flex; align-items: center; gap: 8px;">
                         {sev_badge}
-                        <span style="font-weight: 700; font-size: 14px; color: var(--text-main);">{a.title}</span>
+                        <span style="font-weight: 700; font-size: 14px; color: var(--cs-text-strong);">{a.title}</span>
                     </div>
                     <span class="tech-tag">{a.rule_id}</span>
                 </div>
-                <p style="font-size: 13px; color: var(--text-main); margin: 6px 0;">{a.explanation}</p>
-                <div style="font-size: 12px; color: var(--text-muted); margin-top: 6px;">
-                    <strong>Supporting Events:</strong> {eids_str} &bull; 
-                    <strong>MITRE ATT&CK:</strong> <code>{a.mitre_technique or 'N/A'}</code>
+                <p style="font-size: 13px; color: var(--cs-text); margin: 6px 0;">{a.explanation}</p>
+                <div style="font-size: 12px; color: var(--cs-text-muted); margin-top: 6px;">
+                    <strong style="color: var(--cs-text-secondary);">Supporting Events:</strong> {eids_str} &bull;
+                    <strong style="color: var(--cs-text-secondary);">MITRE ATT&CK:</strong> <code>{a.mitre_technique or "N/A"}</code>
                 </div>
             </div>
             """,
             unsafe_allow_html=True,
         )
+
+    # Integrated Rule Catalog Explorer
+    with st.expander(
+        "🔍 Central Security Rule Catalog (24 Rules Indexed)", expanded=False
+    ):
+        catalog = RuleCatalog()
+        cat_search = st.text_input(
+            "Search catalog by keyword or rule ID", "", key="cat_search"
+        )
+        cat_rules = catalog.list_rules(search_query=cat_search)
+        st.caption(
+            f"Displaying {len(cat_rules)} registered rules in CloudSentry v{__version__}:"
+        )
+        for cr in cat_rules[:8]:
+            cr_badge = format_severity_badge(cr.severity)
+            st.markdown(
+                f"""
+                <div style="padding: 8px 12px; background: var(--cs-surface-raised); border: 1px solid var(--cs-border-soft); border-radius: var(--cs-radius-sm); margin-bottom: 6px; font-size: 12px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px;">
+                        <span style="font-weight: 600; color: var(--cs-text-strong);">{cr.rule_id} &bull; {cr.rule_name}</span>
+                        {cr_badge}
+                    </div>
+                    <div style="color: var(--cs-text-secondary);">{cr.description}</div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
 
 
 # =============================================================================
@@ -851,10 +1301,89 @@ with tabs[4]:
         unsafe_allow_html=True,
     )
 
-    with st.expander("View Configured Baseline Profile", expanded=False):
-        st.code(st.session_state.baseline_content, language="json")
+    # Baseline Profile Editor for Current Workspace
+    with st.expander("⚙️ Manage Workspace Baseline Profile", expanded=False):
+        ws_base = db.get_baseline(st.session_state.active_workspace_id)
+        if not ws_base:
+            ws_base = {
+                "profile_name": f"{active_ws.get('name')} Baseline",
+                "allowed_regions": ["us-east-1"],
+                "allowed_principals": ["admin-auditor"],
+                "allowed_roles": [],
+                "sensitive_unapproved_actions": [
+                    "StopLogging",
+                    "DeleteTrail",
+                    "DeleteBucketPolicy",
+                ],
+                "is_configured": True,
+            }
 
-    st.markdown(f"**Identified Deviations ({len(st.session_state.baseline_deviations)}):**")
+        with st.form("edit_baseline_form"):
+            b_name = st.text_input(
+                "Baseline Profile Name", value=ws_base["profile_name"]
+            )
+            b_configured = st.checkbox(
+                "Baseline Profile Active / Configured",
+                value=ws_base.get("is_configured", True),
+            )
+            b_regions = st.text_area(
+                "Approved AWS Regions (one per line)",
+                value="\n".join(ws_base["allowed_regions"]),
+            )
+            b_principals = st.text_area(
+                "Approved IAM Principals (one per line)",
+                value="\n".join(ws_base["allowed_principals"]),
+            )
+            save_base = st.form_submit_button(
+                "Save Baseline to Workspace", type="primary"
+            )
+            if save_base:
+                new_regions = [r.strip() for r in b_regions.splitlines() if r.strip()]
+                new_principals = [
+                    p.strip() for p in b_principals.splitlines() if p.strip()
+                ]
+                db.save_baseline(
+                    workspace_id=st.session_state.active_workspace_id,
+                    profile_name=b_name,
+                    allowed_regions=new_regions,
+                    allowed_principals=new_principals,
+                    allowed_roles=[],
+                    sensitive_unapproved_actions=ws_base[
+                        "sensitive_unapproved_actions"
+                    ],
+                    is_configured=b_configured,
+                )
+                st.session_state.baseline_content = json.dumps(
+                    {
+                        "profile_name": b_name,
+                        "allowed_regions": new_regions,
+                        "allowed_principals": new_principals,
+                        "allowed_roles": [],
+                        "sensitive_unapproved_actions": ws_base[
+                            "sensitive_unapproved_actions"
+                        ],
+                    },
+                    indent=2,
+                )
+                run_full_pipeline()
+                st.success("Workspace baseline updated & re-evaluated!")
+                st.rerun()
+
+    # Check if baseline is configured
+    try:
+        cur_base_dict = json.loads(st.session_state.baseline_content)
+        is_cfg = cur_base_dict.get("is_configured", True)
+    except Exception:
+        is_cfg = True
+
+    if not is_cfg:
+        st.warning(
+            "⚠️ Baseline not configured — deviation analysis is limited to critical defense impairment actions."
+        )
+
+    st.markdown(
+        f"**Identified Deviations ({len(st.session_state.baseline_deviations)}):**"
+    )
     if not st.session_state.baseline_deviations:
         st.success("All observed events conform to the configured baseline profile.")
     else:
@@ -867,15 +1396,15 @@ with tabs[4]:
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                             <div style="display: flex; align-items: center; gap: 8px;">
                                 {badge}
-                                <span style="font-weight: 700; color: var(--text-main); font-size: 14px;">{dev.title}</span>
+                                <span style="font-weight: 700; color: var(--cs-text-strong); font-size: 14px;">{dev.title}</span>
                             </div>
                             <span class="tech-tag">{dev.rule_id}</span>
                         </div>
-                        <div style="font-size: 13px; color: var(--text-main); margin-bottom: 6px;">
+                        <div style="font-size: 13px; color: var(--cs-text); margin-bottom: 6px;">
                             {dev.explanation}
                         </div>
                         <div class="remediation-guidance">
-                            <strong>Remediation:</strong> {dev.remediation}
+                            <strong style="color: var(--cs-text-strong);">Remediation:</strong> {dev.remediation}
                         </div>
                     </div>
                     """,
@@ -907,7 +1436,9 @@ with tabs[5]:
         )
         if uploaded_rem:
             st.session_state.rem_content = uploaded_rem.getvalue().decode("utf-8")
-            if st.button("Re-evaluate Verification on Uploaded Remediated File", type="primary"):
+            if st.button(
+                "Re-evaluate Verification on Uploaded Remediated File", type="primary"
+            ):
                 run_full_pipeline()
                 st.rerun()
 
@@ -918,7 +1449,13 @@ with tabs[5]:
             st.markdown("### Verification Status Breakdown")
             for v in st.session_state.verifications:
                 st_val = v.remediation_status.value
-                badge_class = "status-fixed" if st_val == "FIXED" else "status-crit" if st_val == "STILL_PRESENT" else "status-med"
+                badge_class = (
+                    "status-fixed"
+                    if st_val in ("FIXED", "FIXED_VERIFIED")
+                    else "status-crit"
+                    if st_val == "STILL_PRESENT"
+                    else "status-med"
+                )
                 st.markdown(
                     f"""
                     <div class="workbench-panel" style="padding: 12px 16px; margin-bottom: 8px;">
@@ -926,9 +1463,9 @@ with tabs[5]:
                             <span class="status-badge {badge_class}">{st_val}</span>
                             <span class="tech-tag">{v.rule_id}</span>
                         </div>
-                        <div style="font-weight: 600; color: var(--text-main); font-size: 13px;">{v.rule_name}</div>
-                        <div style="font-size: 11px; color: var(--text-muted); font-family: 'IBM Plex Mono', monospace;">{v.resource_address}</div>
-                        <div style="font-size: 12px; color: var(--text-main); margin-top: 4px;">{v.explanation}</div>
+                        <div style="font-weight: 600; color: var(--cs-text-strong); font-size: 13px;">{v.rule_name}</div>
+                        <div style="font-size: 11px; color: var(--cs-text-muted); font-family: 'SFMono-Regular', Menlo, Consolas, monospace;">{v.resource_address}</div>
+                        <div style="font-size: 12px; color: var(--cs-text); margin-top: 4px;">{v.explanation}</div>
                     </div>
                     """,
                     unsafe_allow_html=True,
@@ -944,7 +1481,7 @@ with tabs[5]:
 
 
 # =============================================================================
-# TAB 7: CORRELATED REPORTS
+# TAB 7: CORRELATED REPORTS & LIFECYCLE
 # =============================================================================
 with tabs[6]:
     st.markdown(
@@ -952,7 +1489,7 @@ with tabs[6]:
         <div class="panel-header">
             <div class="panel-title">Security Assessment Reports & Deliverables</div>
             <div class="panel-subtitle">
-                Export complete, tamper-evident JSON and XSS-safe styled HTML assessment reports.
+                Export complete, tamper-evident JSON, XSS-safe styled HTML, and CSV assessment deliverables.
             </div>
         </div>
         """,
@@ -972,7 +1509,10 @@ with tabs[6]:
         detection_alerts=st.session_state.ct_alerts,
         correlated_findings=correlated,
         verifications=st.session_state.verifications,
-        metadata={"session": "Interactive Analyst Session"},
+        metadata={
+            "session": "Interactive Analyst Session",
+            "workspace": active_ws.get("name"),
+        },
     )
     json_output = json_reporter.to_json_string(report_dict)
 
@@ -983,6 +1523,8 @@ with tabs[6]:
         correlated_findings=correlated,
         verifications=st.session_state.verifications,
     )
+
+    csv_output = CSVReporter.generate_findings_csv(st.session_state.tf_findings)
 
     # Deliverables Action Panel
     st.markdown(
@@ -997,7 +1539,7 @@ with tabs[6]:
         unsafe_allow_html=True,
     )
 
-    c_rep1, c_rep2 = st.columns(2)
+    c_rep1, c_rep2, c_rep3 = st.columns(3)
     with c_rep1:
         st.download_button(
             label="Download Structured JSON Report",
@@ -1013,6 +1555,116 @@ with tabs[6]:
             file_name="cloudsentry_audit_report.html",
             mime="text/html",
             use_container_width=True,
+        )
+    with c_rep3:
+        st.download_button(
+            label="Download CSV Findings Export",
+            data=csv_output,
+            file_name="cloudsentry_findings.csv",
+            mime="text/csv",
+            use_container_width=True,
+        )
+
+    # Finding Lifecycle & Case Management
+    with st.expander("📋 Finding Lifecycle & Case Management", expanded=False):
+        stored_findings = db.get_findings(st.session_state.active_workspace_id)
+        if stored_findings:
+            st.markdown(
+                f"**Tracked Findings in '{active_ws.get('name')}' ({len(stored_findings)}):**"
+            )
+            f_options = [f["fingerprint"] for f in stored_findings]
+            f_labels = {
+                f[
+                    "fingerprint"
+                ]: f"[{f['severity']}] {f['rule_id']} - {f['resource_address']} ({f['status']})"
+                for f in stored_findings
+            }
+
+            selected_fp = st.selectbox(
+                "Select finding to manage:",
+                options=f_options,
+                format_func=lambda x: f_labels.get(x, x),
+            )
+            sel_f = next(
+                (f for f in stored_findings if f["fingerprint"] == selected_fp), None
+            )
+
+            if sel_f:
+                c_stat1, c_stat2 = st.columns(2)
+                with c_stat1:
+                    new_status = st.selectbox(
+                        "Update Status",
+                        [
+                            "OPEN",
+                            "IN_PROGRESS",
+                            "ACCEPTED_RISK",
+                            "FIXED_VERIFIED",
+                            "REOPENED",
+                        ],
+                        index=[
+                            "OPEN",
+                            "IN_PROGRESS",
+                            "ACCEPTED_RISK",
+                            "FIXED_VERIFIED",
+                            "REOPENED",
+                        ].index(sel_f["status"]),
+                    )
+                    new_owner = st.text_input(
+                        "Assigned Owner", value=sel_f.get("owner") or ""
+                    )
+                with c_stat2:
+                    new_notes = st.text_area(
+                        "Analyst Investigation Note", placeholder="Enter notes..."
+                    )
+                    risk_reason = st.text_input(
+                        "Accepted Risk Reason (if applicable)",
+                        value=sel_f.get("accepted_risk_reason") or "",
+                    )
+
+                if st.button("Update Finding Lifecycle Status", type="primary"):
+                    db.update_finding_status(
+                        workspace_id=st.session_state.active_workspace_id,
+                        fingerprint=selected_fp,
+                        new_status=new_status,
+                        notes=new_notes if new_notes.strip() else None,
+                        owner=new_owner if new_owner.strip() else None,
+                        accepted_risk_reason=risk_reason
+                        if risk_reason.strip()
+                        else None,
+                    )
+                    st.success("Finding lifecycle status updated!")
+                    st.rerun()
+
+                # Audit History
+                hist = db.get_finding_history(
+                    st.session_state.active_workspace_id, selected_fp
+                )
+                if hist:
+                    st.markdown("##### Status Transition Audit History")
+                    for h in hist:
+                        st.caption(
+                            f"[{h['created_at'][:19]}] {h.get('old_status') or 'NEW'} -> **{h['new_status']}** by {h.get('changed_by')}: {h.get('notes') or ''}"
+                        )
+        else:
+            st.info(
+                "No persistent findings stored in this workspace yet. Run a scan to sync findings."
+            )
+
+    # Workspace Assessment Report HTML
+    with st.expander("📑 Workspace Comprehensive Posture Deliverable", expanded=False):
+        scans_list = db.list_scans(workspace_id=st.session_state.active_workspace_id)
+        findings_list = db.get_findings(st.session_state.active_workspace_id)
+        ws_report_html = MultiReporter.generate_workspace_assessment_html(
+            workspace=active_ws,
+            scans=scans_list,
+            findings=findings_list,
+            verifications=db.list_verifications(st.session_state.active_workspace_id),
+        )
+        st.download_button(
+            label="Download Complete Workspace Report (HTML)",
+            data=ws_report_html,
+            file_name=f"{active_ws.get('name').lower().replace(' ', '_')}_assessment.html",
+            mime="text/html",
         )
 
     st.markdown("---")

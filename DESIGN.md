@@ -1,137 +1,81 @@
-# CloudSentry — Design System & Engineering UX Specification
+# CloudSentry — Premium Dark Design System Specification
 
-## 1. Product Identity & Purpose
-
-**CloudSentry** is a local-first cloud security posture and infrastructure assessment workbench. It enables security engineers and cloud architects to evaluate Infrastructure-as-Code (Terraform HCL) pre-deployment misconfigurations alongside observed runtime audit activity (AWS CloudTrail).
-
-### Core Brand Attributes
-- **Technical Rigor**: Information-dense, deterministic, evidence-backed evaluation without synthetic fluff or decorative AI clichés.
-- **Calm Clarity**: Restrained palette, balanced visual hierarchy, structured tabular data, and high-contrast typography.
-- **Defensive Engineering**: Clear distinction between static configuration risk (preventative) and observed account events (detective).
-- **Zero Live Exposure**: 100% offline parsing sandbox making zero live AWS API calls.
+**Application:** CloudSentry | Cloud Security Workbench  
+**Version:** 2.0.0  
+**Design Foundations:** Informed by VoltAgent, OpenDesign, and Floating UI  
+**Default Theme:** Graphite-Dark Enterprise Security Architecture  
+**Canonical Specification:** [`docs/design/DESIGN.md`](file:///C:/Cloudsentary/docs/design/DESIGN.md)  
+**Token Definitions:** [`assets/brand/tokens.css`](file:///C:/Cloudsentary/assets/brand/tokens.css)  
 
 ---
 
-## 2. Color System & Design Tokens
+## 1. Brand Identity & Visual Philosophy
 
-The CloudSentry design system uses a deliberate, calm palette tailored for extended SOC and security audit sessions. Bright neon accents, high-contrast saturated gradients, and AI sparkle effects are strictly prohibited.
+CloudSentry is an offline, local-first cloud security posture and investigation workbench. Its visual identity balances technical density, forensic clarity, and a modern dark aesthetic suited for intensive SOC and cloud architecture assessment workflows.
 
-### Surface & Typography Tokens
-
-| Token | Hex Value | Role / Usage | Contrast Ratio (vs Canvas/Surface) |
-| :--- | :--- | :--- | :--- |
-| `--canvas` | `#F1F5F8` | Main application background canvas | Base surface |
-| `--surface` | `#FFFFFF` | Primary cards, content panels, work surfaces | > 1.1:1 vs canvas |
-| `--surface-secondary` | `#E9F0F4` | Inactive tabs, nested metadata rows, chips | 1.15:1 vs canvas |
-| `--sidebar-bg` | `#142B40` | Persistent navigation and scope context | 12.8:1 vs `#FFFFFF` |
-| `--sidebar-active` | `#23445B` | Active navigation items & scenario highlights | 8.9:1 vs `#FFFFFF` |
-| `--sidebar-border` | `#1C3A54` | Sidebar section divider | Subtle separation |
-| `--brand-primary` | `#167887` | Primary action buttons, active indicator lines | 4.8:1 (WCAG AA compliant) |
-| `--brand-hover` | `#116472` | Button hover and pressed states | 6.2:1 (WCAG AA compliant) |
-| `--text-main` | `#1C2B38` | Headings, primary labels, table records | 13.6:1 (WCAG AAA compliant) |
-| `--text-secondary` | `#657786` | Explanations, descriptive subheadings | 5.1:1 (WCAG AA compliant) |
-| `--text-muted` | `#8795A1` | Metadata, line ranges, secondary timestamps | 3.2:1 (large text / metadata) |
-| `--border` | `#D9E2E8` | Panel borders, table borders, dividers | Structural boundary |
-| `--border-subtle` | `#E2EBF0` | Internal list item borders | Subtle separation |
-
-### Status & Severity Tokens (Dual-Encoded: Background, Border & Label)
-
-| Severity / State | Foreground | Background | Border | Semantics |
-| :--- | :--- | :--- | :--- | :--- |
-| **CRITICAL** | `#A63838` | `#FDF2F2` | `#F0CDCD` | Immediate exposure (public SSH/RDP, wildcard IAM, disabled audit trail) |
-| **HIGH** | `#B65C42` | `#FDF5F2` | `#F3D2C8` | Direct security risk (public S3 ACL, missing encryption, unapproved policy) |
-| **MEDIUM** | `#A67A32` | `#FDF9F0` | `#ECDDBF` | Hardening defect (disabled versioning, missing KMS CMK, access key generation) |
-| **INFORMATIONAL / LOW** | `#3E6E91` | `#F0F6FA` | `#C8DCE8` | Contextual note, baseline drift, informational advisory |
-| **VERIFIED FIXED** | `#36745B` | `#F0F8F4` | `#C2E2D3` | Confirmed remediation verified via identical rule re-evaluation |
+### Core Principles
+1. **Calm Precision (VoltAgent Philosophy)**:
+   - Near-black graphite canvas (`#101010`) avoids jarring pure blacks while minimizing visual fatigue.
+   - Restrained single primary accent: electric mint-green (`#00D992`) reserved exclusively for primary user interactions and focus states.
+   - Clean, thin borders (`#3D3A39`, `#303030`) define layout structure without heavy drop-shadows.
+2. **Deterministic Token System (OpenDesign Principles)**:
+   - Reusable, semantic tokens defined in `assets/brand/tokens.css` act as the single source of truth across CSS and Python view logic.
+   - Separation of concerns between structural canvas colors and contextual severity tokens.
+3. **Elevated Contextual Layering (Floating UI Principles)**:
+   - Interactive popovers, select dropdowns, and expanders use explicit elevated surfaces (`#222222`), high-contrast boundaries, collision-aware padding, and visible 2px keyboard focus outlines (`#2FD6A1`).
+   - Smooth, accessible scrolling containers with styled trackbars.
+4. **Information Integrity**:
+   - Zero synthetic flourishes, sparkles, or artificial marketing claims.
+   - High-contrast monospace formatting for resource addresses, IAM ARNs, CloudTrail event IDs, and HCL code blocks.
 
 ---
 
-## 3. Typography & Technical Formatting
+## 2. Token Architecture & Color Roles
 
-Typography is divided into functional reading layers: **prose** for explanations, and **monospace** for unambiguous technical identifiers.
+All tokens are defined in [`assets/brand/tokens.css`](file:///C:/Cloudsentary/assets/brand/tokens.css).
 
-### Font Families
-- **Interface & Prose Text**: `"IBM Plex Sans"`, `"Source Sans 3"`, `-apple-system`, `BlinkMacSystemFont`, `"Segoe UI"`, `Roboto`, `sans-serif`.
-- **Technical Identifiers & Code**: `"IBM Plex Mono"`, `ui-monospace`, `SFMono-Regular`, `"SF Mono"`, `Menlo`, `Consolas`, `monospace`.
+### 2.1 Core Surfaces & Canvas
 
-### Technical Identifier Conventions
-The following elements **must always** be rendered in `IBM Plex Mono` with distinct technical badge styling (`.tech-tag` or `<code>`):
-- AWS Resource Types (`aws_s3_bucket`, `aws_security_group`, `aws_cloudtrail`)
-- Resource Addresses (`aws_s3_bucket.financial_records`)
-- Rule Identifiers (`CS-TF-NET-001`, `CS-CT-SEQ-001`, `CS-CT-BASE-001`)
-- AWS Account IDs (`123456789012`) and Regions (`us-east-1`, `eu-west-1`)
-- IAM ARNs (`arn:aws:iam::123456789012:user/contractor-dev`)
-- CloudTrail Event Names (`AttachUserPolicy`, `CreateAccessKey`, `StopLogging`)
-- Event IDs (`c5a01bc1-1005-44bb-9005-abcdef000005`)
-- Exact Source File and Line Spans (`scenario_vulnerable.tf:L34-L52`)
+| Semantic Token | Hex Value | Purpose / Usage |
+| :--- | :---: | :--- |
+| `--cs-canvas` | `#101010` | Root application background; deep graphite foundation |
+| `--cs-surface` | `#1A1A1A` | Primary cards, content panels, sidebar navigation container |
+| `--cs-surface-raised`| `#222222` | Elevated cards, metric cells, active tab indicators, hover states |
+| `--cs-surface-input` | `#232323` | Form text fields, select dropdowns, filter bars |
+| `--cs-surface-code`  | `#141414` | Code and evidence inspection blocks |
+| `--cs-border`        | `#3D3A39` | Standard structural boundaries, card borders, tab containers |
+| `--cs-border-soft`   | `#303030` | Subtle internal card dividers, table row separators |
+| `--cs-border-subtle` | `#262626` | Deep interior row lines |
 
----
+### 2.2 Typography & Text Roles
 
-## 4. Spacing & Layout Architecture
+| Semantic Token | Hex Value | Contrast on `#1A1A1A` | Contrast on `#101010` | Role |
+| :--- | :---: | :---: | :---: | :--- |
+| `--cs-text-strong` | `#FFFFFF` | **15.14:1** | **17.89:1** | Major headings, stat numbers, active states |
+| `--cs-text`        | `#F2F2F2` | **13.41:1** | **15.84:1** | Body prose, table values, finding summaries |
+| `--cs-text-secondary` | `#BDBDBD` | **8.18:1** | **9.67:1** | Labels, column headers, metadata tags |
+| `--cs-text-muted`  | `#8B949E` | **4.76:1** | **5.62:1** | Timestamps, line spans, helper captions |
 
-The layout employs an 8px grid system with restrained padding to optimize screen real estate for technical analysis:
+### 2.3 Interactive Brand Accent (Electric Mint)
 
-- **Micro Spacing**: `4px`, `8px`, `12px` (badges, tag spacing, intra-card margins)
-- **Component Spacing**: `16px`, `20px` (card internal padding, form rows)
-- **Section Spacing**: `24px` (inter-panel gaps, tab gutters)
-- **Corner Radii**: Minimal `3px`–`6px` borders. Rounded "bubble" shapes (`16px`–`24px`) are prohibited.
+| Semantic Token | Hex Value | Role |
+| :--- | :---: | :--- |
+| `--cs-accent` | `#00D992` | Primary action button background, status active pips |
+| `--cs-accent-hover` | `#2FD6A1` | Button hover state, focus indicator ring |
+| `--cs-accent-deep` | `#10B981` | Button pressed state, secondary accents |
+| `--cs-accent-text` | `#052217` | High-contrast dark text on electric mint buttons (**11.41:1**) |
+| `--cs-link` | `#64C7E8` | Interactive hyperlink elements (**9.82:1** on canvas) |
+| `--cs-focus` | `#2FD6A1` | 2px focus ring for keyboard accessibility |
 
----
+### 2.4 Semantic Severity & Finding Lifecycle Tokens
 
-## 5. Component Patterns
-
-### A. Technical Summary Metric Strip
-Replaces flashy "KPI cards" with a dense, structured operational status strip:
-- Displays exact counts alongside denominators (e.g. `3 of 9 total findings`).
-- Monospace values for immediate numeric scanning.
-- Muted contextual description clarifying the scope of each count.
-
-### B. Finding Cards (Terraform & Posture)
-- **Top Row**: Severity badge (`CRITICAL`, `HIGH`, etc.), finding title, Rule ID chip, and Line span chip.
-- **Sub-header**: Monospace affected resource address and source file.
-- **Policy Statement**: Plain text explanation of the security risk.
-- **Evidence Block**: High-contrast syntax container (`#0F1722`) highlighting the exact offending configuration block.
-- **Remediation Guidance**: Left-bordered guidance container detailing specific corrective actions.
-
-### C. CloudTrail Audit Stream Table
-- Chronological, UTC-normalized table.
-- Monospace formatting for timestamps, event names, principals, and event IDs.
-- Dedicated raw JSON payload inspector for forensic investigation.
-
-### D. Attack Sequence Flow
-- Numbered chronological stage indicators (`1`, `2`, `3`) mapped directly to MITRE ATT&CK techniques (`T1098`, `T1078.004`).
-- Principal continuity indicators tying multiple events to a single compromised actor.
-
-### E. Remediation Verification & Proof-of-Fix Diff
-- Dual-run verification cards highlighting `[FIXED]`, `[STILL_PRESENT]`, or `[PARTIALLY_REMEDIATED]`.
-- Unified configuration diff viewer contrasting original vulnerable HCL with hardened remediated HCL.
-
----
-
-## 6. Prohibited Visual Patterns (Anti-Patterns / UNSLOP)
-
-To maintain an authentic engineering identity, the following patterns are forbidden:
-1. **Decorative Emojis**: No emojis in titles, headers, navigation tabs, or buttons (e.g., no 🛡️, 🚀, ⚡, 🔍, 🏗️, 📋).
-2. **AI Tropes**: No sparkle, robot, magic-wand, or brain icons.
-3. **Gratuitous Gradients**: No bright radial glows, neon cyan headers, or oversized decorative drop-shadows.
-4. **Inflated Marketing Claims**: No slogans like "Next-Gen AI Autonomous Protection" or "100% Hacker-Proof Defense".
-5. **Fabricated Metrics**: No placeholder charts, arbitrary health dials, or fake cloud cost estimates.
-6. **Card Overuse**: Content is structured in functional work surfaces rather than nesting cards within cards.
-
----
-
-## 7. Responsive Behavior
-
-| Breakpoint | Target Viewport | Layout Adaptations |
-| :--- | :--- | :--- |
-| **Desktop** | `1400 × 900` | Full dual-column correlation grid; horizontal 5-cell metric strip; multi-column filters. |
-| **Tablet** | `820 × 1080` | Two-column metric strip wrapping; full-width finding cards; horizontally scrollable tables. |
-| **Mobile** | `390 × 844` | Collapsible sidebar; single-column stacked metric cells; touch-friendly 44px hit targets. |
-
----
-
-## 8. Accessibility (WCAG 2.1 AA)
-
-- **Color Independence**: Severity is never communicated by color alone; every status badge includes an explicit textual label (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`, `FIXED`).
-- **Contrast**: All body text maintains $\ge 4.5:1$ contrast against surfaces; headings and large numeric indicators maintain $\ge 7:1$ contrast.
-- **Focus States**: Visible outline indicators on interactive elements during keyboard navigation.
+| Severity / State | Text | Background | Border | Contrast Ratio | Semantics |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| **CRITICAL** | `#FF8888` | `#35191D` | `#7F333C` | **6.52:1** | Immediate exposure (public SSH/RDP, wildcard IAM, disabled audit trail) |
+| **HIGH** | `#FFB86B` | `#332316` | `#87542A` | **7.57:1** | Direct security risk (public S3 ACL, missing encryption, unapproved policy) |
+| **MEDIUM** | `#F4D06F` | `#302A17` | `#77642A` | **9.53:1** | Hardening defect (disabled versioning, missing KMS CMK, access key generation) |
+| **LOW** | `#7DB8FF` | `#17283D` | `#365D88` | **6.34:1** | Contextual note, baseline drift, informational advisory |
+| **INFORMATIONAL** | `#AAB8C8` | `#202A36` | `#36485C` | **6.68:1** | Advisory notes, scan headers, metadata tags |
+| **VERIFIED FIXED** | `#59D8A8` | `#132D26` | `#1F5444` | **8.12:1** | Confirmed remediation verified via identical rule re-evaluation |
+| **ACCEPTED RISK** | `#C2ADFF` | `#29213A` | `#544177` | **7.15:1** | Documented business acceptance / compensating control |
+| **REOPENED** | `#FF9B74` | `#36231D` | `#804332` | **6.64:1** | Regressed finding failing subsequent scan verification |

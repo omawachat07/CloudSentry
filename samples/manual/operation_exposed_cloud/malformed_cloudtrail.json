@@ -1,0 +1,14 @@
+{
+  "Records": [
+    {
+      "eventVersion": "1.08",
+      "eventTime": "2026-10-31T14:00:15Z",
+      "eventName": "ListBuckets",
+      "eventSource": "s3.amazonaws.com",
+      "awsRegion": "us-east-1",
+      "eventID": "malformed-event-001"
+    },
+    <<< MALFORMED SYNTAX INJECTION: TRUNCATED UNTERMINATED OBJECT >>>
+    {
+      "eventTime": "INVALID_TIMESTAMP_FIELD",
+      "eventName": "PutBucketAcl"

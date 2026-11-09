@@ -1,4 +1,5 @@
 """Pytest fixtures and configuration for CloudSentry."""
+
 import sys
 from pathlib import Path
 

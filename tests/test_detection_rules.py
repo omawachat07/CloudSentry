@@ -1,9 +1,11 @@
 """Tests for CloudTrail detection engine and security rules."""
-from datetime import datetime, timezone
+
 from cloudsentry.core.models import AlertType, BaselineProfile, Severity
 from cloudsentry.cloudtrail.parser import CloudTrailParser
 from cloudsentry.detection.engine import DetectionEngine
-from cloudsentry.detection.rules.sequence_rules import PrivilegeEscalationThenPersistenceSequenceRule
+from cloudsentry.detection.rules.sequence_rules import (
+    PrivilegeEscalationThenPersistenceSequenceRule,
+)
 from cloudsentry.detection.rules.baseline_rules import BaselineDeviationRule
 
 
@@ -54,7 +56,9 @@ def test_benign_activity_no_alert():
     # BaselineDeviationRule by default has empty allowed_principals (meaning any principal is ok unless configured)
     alerts = engine.analyze(records)
     # No high or critical alerts
-    high_crit_alerts = [a for a in alerts if a.severity in [Severity.CRITICAL, Severity.HIGH]]
+    high_crit_alerts = [
+        a for a in alerts if a.severity in [Severity.CRITICAL, Severity.HIGH]
+    ]
     assert len(high_crit_alerts) == 0
 
 
@@ -67,17 +71,15 @@ def test_high_risk_sequence_positive():
             "eventName": "AttachUserPolicy",
             "requestParameters": {
                 "userName": "target-user",
-                "policyArn": "arn:aws:iam::aws:policy/AdministratorAccess"
-            }
+                "policyArn": "arn:aws:iam::aws:policy/AdministratorAccess",
+            },
         },
         {
             "eventID": "key-1",
             "eventTime": "2026-10-31T10:15:00Z",
             "eventName": "CreateAccessKey",
-            "requestParameters": {
-                "userName": "target-user"
-            }
-        }
+            "requestParameters": {"userName": "target-user"},
+        },
     ]
     records = parser.parse_string(str(events).replace("'", '"'))
     rule = PrivilegeEscalationThenPersistenceSequenceRule(time_window_minutes=60)
@@ -96,17 +98,15 @@ def test_sequence_different_identities_no_correlation():
             "eventName": "AttachUserPolicy",
             "requestParameters": {
                 "userName": "user-alpha",
-                "policyArn": "arn:aws:iam::aws:policy/AdministratorAccess"
-            }
+                "policyArn": "arn:aws:iam::aws:policy/AdministratorAccess",
+            },
         },
         {
             "eventID": "key-1",
             "eventTime": "2026-10-31T10:10:00Z",
             "eventName": "CreateAccessKey",
-            "requestParameters": {
-                "userName": "user-beta"
-            }
-        }
+            "requestParameters": {"userName": "user-beta"},
+        },
     ]
     records = parser.parse_string(str(events).replace("'", '"'))
     rule = PrivilegeEscalationThenPersistenceSequenceRule(time_window_minutes=60)
@@ -124,17 +124,15 @@ def test_sequence_outside_time_window_no_correlation():
             "eventName": "AttachUserPolicy",
             "requestParameters": {
                 "userName": "target-user",
-                "policyArn": "arn:aws:iam::aws:policy/AdministratorAccess"
-            }
+                "policyArn": "arn:aws:iam::aws:policy/AdministratorAccess",
+            },
         },
         {
             "eventID": "key-1",
             "eventTime": "2026-10-31T11:00:00Z",  # 3 hours later (> 60 mins)
             "eventName": "CreateAccessKey",
-            "requestParameters": {
-                "userName": "target-user"
-            }
-        }
+            "requestParameters": {"userName": "target-user"},
+        },
     ]
     records = parser.parse_string(str(events).replace("'", '"'))
     rule = PrivilegeEscalationThenPersistenceSequenceRule(time_window_minutes=60)
@@ -158,7 +156,9 @@ def test_baseline_deviation_unapproved_region():
     alerts = rule.evaluate(records)
     assert len(alerts) == 1
     assert alerts[0].rule_id == "CS-CT-BASE-001"
-    assert "Region 'ap-southeast-1' is outside approved regions" in alerts[0].explanation
+    assert (
+        "Region 'ap-southeast-1' is outside approved regions" in alerts[0].explanation
+    )
 
 
 def test_baseline_deviation_security_impairment_action():

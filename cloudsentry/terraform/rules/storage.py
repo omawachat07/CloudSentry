@@ -1,11 +1,10 @@
 """Storage security rules for AWS S3 Terraform configurations."""
+
 from __future__ import annotations
 
-import json
-from typing import Any, Dict, List, Optional
+from typing import List, Optional
 
 from cloudsentry.core.models import (
-    Confidence,
     EvaluationStatus,
     FindingCategory,
     Severity,
@@ -17,17 +16,14 @@ from cloudsentry.terraform.rules.base import TerraformRule
 
 class S3PublicACLRule(TerraformRule):
     """Detects S3 buckets configured with public ACLs."""
+
     rule_id = "CS-TF-S3-001"
     name = "S3 Bucket Has Public ACL"
     description = "S3 bucket is configured with a public-read or public-read-write ACL, exposing objects to the internet."
     severity = Severity.HIGH
     category = FindingCategory.STORAGE
-    security_impact = (
-        "Unauthorized external users can list, read, or overwrite sensitive data stored within the S3 bucket."
-    )
-    recommended_remediation = (
-        "Set `acl = \"private\"` or remove public ACL grants, and enable S3 Public Access Block."
-    )
+    security_impact = "Unauthorized external users can list, read, or overwrite sensitive data stored within the S3 bucket."
+    recommended_remediation = 'Set `acl = "private"` or remove public ACL grants, and enable S3 Public Access Block.'
     references = [
         "CIS AWS Foundations Benchmark v1.4.0 (2.1.5)",
         "AWS Well-Architected Security Pillar - Data Protection",
@@ -52,7 +48,10 @@ class S3PublicACLRule(TerraformRule):
                 if acl in ["public-read", "public-read-write"]:
                     return self.create_finding(
                         resource=resource,
-                        evidence={"acl": acl, "bucket": resource.attributes.get("bucket")},
+                        evidence={
+                            "acl": acl,
+                            "bucket": resource.attributes.get("bucket"),
+                        },
                         evidence_text=f"Direct S3 bucket acl attribute is set to '{acl}'.",
                         severity=Severity.HIGH,
                         status=EvaluationStatus.CONFIRMED,
@@ -82,6 +81,7 @@ class S3PublicACLRule(TerraformRule):
 
 class S3MissingEncryptionRule(TerraformRule):
     """Detects S3 buckets without server-side encryption enabled."""
+
     rule_id = "CS-TF-S3-002"
     name = "S3 Bucket Server-Side Encryption Missing or Disabled"
     description = "S3 bucket lacks default server-side encryption configuration (AES256 or AWS KMS)."
@@ -113,7 +113,10 @@ class S3MissingEncryptionRule(TerraformRule):
 
         # Check separate aws_s3_bucket_server_side_encryption_configuration resource
         for other in all_resources:
-            if other.resource_type == "aws_s3_bucket_server_side_encryption_configuration":
+            if (
+                other.resource_type
+                == "aws_s3_bucket_server_side_encryption_configuration"
+            ):
                 target_bucket = str(other.attributes.get("bucket", ""))
                 if (
                     target_bucket == resource.resource_name
@@ -133,16 +136,15 @@ class S3MissingEncryptionRule(TerraformRule):
 
 class S3MissingVersioningRule(TerraformRule):
     """Detects S3 buckets without versioning enabled."""
+
     rule_id = "CS-TF-S3-003"
     name = "S3 Bucket Versioning Disabled or Missing"
     description = "S3 bucket does not have object versioning enabled, risking accidental deletion or tampering."
     severity = Severity.MEDIUM
     category = FindingCategory.STORAGE
-    security_impact = (
-        "Lack of versioning impairs recovery from accidental object deletion or ransomware overwriting."
-    )
+    security_impact = "Lack of versioning impairs recovery from accidental object deletion or ransomware overwriting."
     recommended_remediation = (
-        "Enable versioning via `aws_s3_bucket_versioning` resource with `status = \"Enabled\"` "
+        'Enable versioning via `aws_s3_bucket_versioning` resource with `status = "Enabled"` '
         "or inline `versioning { enabled = true }`."
     )
     references = [
@@ -194,14 +196,13 @@ class S3MissingVersioningRule(TerraformRule):
 
 class S3MissingPublicAccessBlockRule(TerraformRule):
     """Detects S3 buckets that do not enforce Public Access Blocks."""
+
     rule_id = "CS-TF-S3-004"
     name = "S3 Public Access Block Missing or Permissive"
     description = "S3 bucket lacks an associated `aws_s3_bucket_public_access_block` resource with all 4 protections enabled."
     severity = Severity.HIGH
     category = FindingCategory.STORAGE
-    security_impact = (
-        "Without public access blocks, future policy or ACL changes can inadvertently expose the bucket publicly."
-    )
+    security_impact = "Without public access blocks, future policy or ACL changes can inadvertently expose the bucket publicly."
     recommended_remediation = (
         "Create an `aws_s3_bucket_public_access_block` resource setting `block_public_acls = true`, "
         "`block_public_policy = true`, `ignore_public_acls = true`, and `restrict_public_buckets = true`."
@@ -229,7 +230,7 @@ class S3MissingPublicAccessBlockRule(TerraformRule):
                     b_policy = other.attributes.get("block_public_policy")
                     i_acls = other.attributes.get("ignore_public_acls")
                     r_buckets = other.attributes.get("restrict_public_buckets")
-                    
+
                     all_blocked = all(
                         v is True or str(v).lower() == "true"
                         for v in [b_acls, b_policy, i_acls, r_buckets]
@@ -261,17 +262,14 @@ class S3MissingPublicAccessBlockRule(TerraformRule):
 
 class S3PublicPolicyRule(TerraformRule):
     """Detects S3 bucket policies that grant open public access."""
+
     rule_id = "CS-TF-S3-005"
     name = "S3 Bucket Policy Grants Public Access"
     description = "S3 bucket policy allows unrestricted access to Principal '*' without IP or condition constraints."
     severity = Severity.CRITICAL
     category = FindingCategory.STORAGE
-    security_impact = (
-        "Unauthenticated external attackers can access or modify bucket data directly over the internet."
-    )
-    recommended_remediation = (
-        "Restrict Principal to specific IAM ARNs or service principals, and apply Condition keys."
-    )
+    security_impact = "Unauthenticated external attackers can access or modify bucket data directly over the internet."
+    recommended_remediation = "Restrict Principal to specific IAM ARNs or service principals, and apply Condition keys."
     references = [
         "CIS AWS Foundations Benchmark v1.4.0 (2.1.5)",
         "MITRE ATT&CK T1530",
@@ -314,7 +312,7 @@ class S3PublicPolicyRule(TerraformRule):
                 effect = stmt.get("Effect", "")
                 principal = stmt.get("Principal", "")
                 condition = stmt.get("Condition")
-                
+
                 is_public = False
                 if principal == "*":
                     is_public = True

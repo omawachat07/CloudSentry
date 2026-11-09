@@ -1,0 +1,74 @@
+{
+  "scenario": "Operation Exposed Cloud",
+  "ruleset_version": "2.0.0",
+  "terraform_scan": {
+    "total_findings": 9,
+    "findings_by_severity": {
+      "CRITICAL": 3,
+      "HIGH": 4,
+      "MEDIUM": 2,
+      "LOW": 0
+    },
+    "rule_ids": [
+      "CS-TF-IAM-003",
+      "CS-TF-LOG-001",
+      "CS-TF-LOG-002",
+      "CS-TF-LOG-003",
+      "CS-TF-NET-001",
+      "CS-TF-S3-001",
+      "CS-TF-S3-002",
+      "CS-TF-S3-003",
+      "CS-TF-S3-004"
+    ]
+  },
+  "cloudtrail_investigation": {
+    "total_records": 7,
+    "event_names": [
+      "ListBuckets",
+      "DescribeInstances",
+      "PutBucketPolicy",
+      "AuthorizeSecurityGroupIngress",
+      "AttachUserPolicy",
+      "CreateAccessKey",
+      "StopLogging"
+    ],
+    "unique_event_ids_count": 7
+  },
+  "suspicious_detections": {
+    "total_alerts": 6,
+    "alert_rules": [
+      "CS-CT-BASE-001",
+      "CS-CT-IAM-001",
+      "CS-CT-IAM-002",
+      "CS-CT-NET-001",
+      "CS-CT-S3-001",
+      "CS-CT-SEQ-001"
+    ],
+    "attack_sequence_alert_id": "CS-CT-SEQ-001"
+  },
+  "baseline_analysis": {
+    "deviations_count": 5,
+    "deviated_events": [
+      [
+        "c5a01bc1-1003-44bb-9003-abcdef000003"
+      ],
+      [
+        "c5a01bc1-1004-44bb-9004-abcdef000004"
+      ],
+      [
+        "c5a01bc1-1005-44bb-9005-abcdef000005"
+      ],
+      [
+        "c5a01bc1-1006-44bb-9006-abcdef000006"
+      ],
+      [
+        "c5a01bc1-1007-44bb-9007-abcdef000007"
+      ]
+    ]
+  },
+  "remediation_verification": {
+    "total_verifications": 9,
+    "confirmed_fixed_count": 9,
+    "unresolved_count": 0
+  }
+}

@@ -1,4 +1,5 @@
 """End-to-end integration test for 'Operation Exposed Cloud' demonstration."""
+
 from pathlib import Path
 from cloudsentry.cli import run_signature_demo
 from cloudsentry.cloudtrail.parser import CloudTrailParser
@@ -9,7 +10,9 @@ from cloudsentry.terraform.engine import TerraformEngine
 
 
 def test_operation_exposed_cloud_e2e(tmp_path):
-    scenario_dir = Path(__file__).resolve().parent.parent / "scenarios" / "operation_exposed_cloud"
+    scenario_dir = (
+        Path(__file__).resolve().parent.parent / "scenarios" / "operation_exposed_cloud"
+    )
     vuln_tf = scenario_dir / "scenario_vulnerable.tf"
     rem_tf = scenario_dir / "scenario_remediated.tf"
     ct_log = scenario_dir / "cloudtrail_events.json"

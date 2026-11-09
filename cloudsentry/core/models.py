@@ -1,4 +1,5 @@
 """Core domain models for CloudSentry using Pydantic v2."""
+
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -44,13 +45,17 @@ class AlertType(str, Enum):
 
 class VerificationStatus(str, Enum):
     FIXED = "FIXED"
+    FIXED_VERIFIED = "FIXED_VERIFIED"
     STILL_PRESENT = "STILL_PRESENT"
     PARTIALLY_REMEDIATED = "PARTIALLY_REMEDIATED"
+    NOT_EVALUATED = "NOT_EVALUATED"
+    REGRESSION_DETECTED = "REGRESSION_DETECTED"
     UNKNOWN = "UNKNOWN"
 
 
 class TerraformFinding(BaseModel):
     """Represents a security weakness discovered in a Terraform file."""
+
     rule_id: str
     rule_name: str
     description: str
@@ -75,6 +80,7 @@ class TerraformFinding(BaseModel):
 
 class CloudTrailRecord(BaseModel):
     """Represents a normalized CloudTrail audit event."""
+
     event_id: str
     event_time: datetime
     event_source: str
@@ -99,6 +105,7 @@ class CloudTrailRecord(BaseModel):
 
 class DetectionAlert(BaseModel):
     """Represents a suspicious activity alert detected in CloudTrail logs."""
+
     alert_id: str
     rule_id: str
     rule_name: str
@@ -118,16 +125,20 @@ class DetectionAlert(BaseModel):
 
 class CorrelatedFinding(BaseModel):
     """Correlates a preventative Terraform finding with detective CloudTrail events."""
+
     terraform_finding: TerraformFinding
     cloudtrail_alerts: List[DetectionAlert] = Field(default_factory=list)
     supporting_events: List[CloudTrailRecord] = Field(default_factory=list)
-    correlation_type: str  # e.g., "DIRECT_RESOURCE_MATCH", "PRINCIPAL_TARGET_MATCH", "NONE"
+    correlation_type: (
+        str  # e.g., "DIRECT_RESOURCE_MATCH", "PRINCIPAL_TARGET_MATCH", "NONE"
+    )
     correlation_explanation: str
     confidence: Confidence = Confidence.HIGH
 
 
 class RemediationVerification(BaseModel):
     """Tracks whether a specific Terraform finding was resolved in a remediated configuration."""
+
     rule_id: str
     rule_name: str
     resource_address: str
@@ -137,14 +148,25 @@ class RemediationVerification(BaseModel):
     original_finding: TerraformFinding
     remediated_finding: Optional[TerraformFinding] = None
     diff_summary: Optional[str] = None
+    fingerprint: Optional[str] = None
+    verification_id: Optional[str] = None
+    original_scan_id: Optional[str] = None
+    remediated_scan_id: Optional[str] = None
+    verified_at: Optional[datetime] = None
 
 
 class BaselineProfile(BaseModel):
     """Defines normal authorized activity parameters for baseline deviation detection."""
+
     profile_name: str = "Default Baseline"
-    allowed_regions: List[str] = Field(default_factory=lambda: ["us-east-1", "us-west-2"])
+    is_configured: bool = True
+    allowed_regions: List[str] = Field(
+        default_factory=lambda: ["us-east-1", "us-west-2"]
+    )
     allowed_principals: List[str] = Field(default_factory=list)
     allowed_roles: List[str] = Field(default_factory=list)
+    expected_accounts: List[str] = Field(default_factory=list)
+    documented_exceptions: List[str] = Field(default_factory=list)
     sensitive_unapproved_actions: List[str] = Field(
         default_factory=lambda: [
             "DeleteTrail",
@@ -155,3 +177,4 @@ class BaselineProfile(BaseModel):
         ]
     )
     max_sequence_window_minutes: int = 60
+    last_updated: Optional[datetime] = None

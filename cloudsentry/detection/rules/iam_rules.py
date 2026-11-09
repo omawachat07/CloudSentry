@@ -1,4 +1,5 @@
 """Detection rules for IAM privilege modifications and credential creation in CloudTrail."""
+
 from __future__ import annotations
 
 import json
@@ -17,6 +18,7 @@ from cloudsentry.detection.rules.base import DetectionRule
 
 class IAMPolicyElevationActivityRule(DetectionRule):
     """Detects creation or attachment of policies granting wildcard or administrative access."""
+
     rule_id = "CS-CT-IAM-001"
     name = "IAM Policy Modification Granting Broad Permissions"
     description = "CloudTrail event reveals attachment or inline creation of high-privilege IAM policies."
@@ -39,12 +41,22 @@ class IAMPolicyElevationActivityRule(DetectionRule):
 
             event_name = r.event_name
             params = r.request_parameters
-            target_identity = params.get("userName") or params.get("roleName") or "UnknownTarget"
+            target_identity = (
+                params.get("userName") or params.get("roleName") or "UnknownTarget"
+            )
 
             # 1. AttachUserPolicy / AttachRolePolicy
-            if event_name in ["AttachUserPolicy", "AttachRolePolicy", "AttachGroupPolicy"]:
+            if event_name in [
+                "AttachUserPolicy",
+                "AttachRolePolicy",
+                "AttachGroupPolicy",
+            ]:
                 policy_arn = params.get("policyArn", "")
-                if "AdministratorAccess" in policy_arn or "PowerUserAccess" in policy_arn or "IAMFullAccess" in policy_arn:
+                if (
+                    "AdministratorAccess" in policy_arn
+                    or "PowerUserAccess" in policy_arn
+                    or "IAMFullAccess" in policy_arn
+                ):
                     alerts.append(
                         self.create_alert(
                             title=f"High-Privilege Policy Attached to '{target_identity}'",
@@ -60,7 +72,13 @@ class IAMPolicyElevationActivityRule(DetectionRule):
                     )
 
             # 2. PutUserPolicy / PutRolePolicy / CreatePolicy / CreatePolicyVersion
-            elif event_name in ["PutUserPolicy", "PutRolePolicy", "PutGroupPolicy", "CreatePolicy", "CreatePolicyVersion"]:
+            elif event_name in [
+                "PutUserPolicy",
+                "PutRolePolicy",
+                "PutGroupPolicy",
+                "CreatePolicy",
+                "CreatePolicyVersion",
+            ]:
                 raw_doc = params.get("policyDocument")
                 if raw_doc:
                     doc = raw_doc if isinstance(raw_doc, dict) else None
@@ -80,7 +98,11 @@ class IAMPolicyElevationActivityRule(DetectionRule):
                             act_list = [act] if isinstance(act, str) else act
                             res_list = [res] if isinstance(res, str) else res
 
-                            if s.get("Effect") == "Allow" and "*" in act_list and "*" in res_list:
+                            if (
+                                s.get("Effect") == "Allow"
+                                and "*" in act_list
+                                and "*" in res_list
+                            ):
                                 alerts.append(
                                     self.create_alert(
                                         title=f"Full Admin Inline Policy Created for '{target_identity}'",
@@ -100,11 +122,12 @@ class IAMPolicyElevationActivityRule(DetectionRule):
 
 class SuspiciousAccessKeyCreationRule(DetectionRule):
     """Detects creation of new IAM Access Keys, identifying persistence mechanisms."""
+
     rule_id = "CS-CT-IAM-002"
     name = "IAM Access Key Created"
     description = "CloudTrail event records creation of a new persistent access key."
     severity = Severity.MEDIUM
-    alert_type = AlertType.OBSERVED_ACTIVITY if hasattr(AlertType, "OBSERVED_ACTIVITY") else AlertType.SUSPICIOUS_ACTIVITY
+    alert_type = AlertType.SUSPICIOUS_ACTIVITY
     mitre_technique = "T1098.001: Additional Cloud Credentials"
     mitre_tactic = "Persistence"
     remediation = (
@@ -129,10 +152,16 @@ class SuspiciousAccessKeyCreationRule(DetectionRule):
                 is_cross_user = target_user != caller
                 is_root = r.user_identity.get("type") == "Root"
 
-                severity = Severity.HIGH if (is_cross_user or is_root) else Severity.MEDIUM
+                severity = (
+                    Severity.HIGH if (is_cross_user or is_root) else Severity.MEDIUM
+                )
                 explanation = (
                     f"Principal '{caller}' generated a new IAM access key for '{target_user}'. "
-                    + ("(Cross-user credential generation detected)" if is_cross_user else "")
+                    + (
+                        "(Cross-user credential generation detected)"
+                        if is_cross_user
+                        else ""
+                    )
                     + ("(Created using Root account credentials!)" if is_root else "")
                 )
 

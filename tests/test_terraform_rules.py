@@ -1,4 +1,5 @@
 """Tests for Terraform static security rules."""
+
 from cloudsentry.core.models import EvaluationStatus, Severity
 from cloudsentry.terraform.engine import TerraformEngine
 

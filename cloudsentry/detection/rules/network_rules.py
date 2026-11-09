@@ -1,4 +1,5 @@
 """Detection rules for Security Group modifications in CloudTrail."""
+
 from __future__ import annotations
 
 from typing import Any, Dict, List
@@ -14,13 +15,15 @@ from cloudsentry.core.models import (
 from cloudsentry.detection.rules.base import DetectionRule
 
 
-def check_ip_permissions_for_admin_exposure(ip_perms: List[Dict[str, Any]]) -> List[str]:
+def check_ip_permissions_for_admin_exposure(
+    ip_perms: List[Dict[str, Any]],
+) -> List[str]:
     """Inspects ipPermissions list for public exposure of ports 22, 3389, or all."""
     exposures = []
     for perm in ip_perms:
         if not isinstance(perm, dict):
             continue
-        
+
         # Check IP ranges
         ip_ranges = perm.get("ipRanges", {})
         items = []
@@ -58,6 +61,7 @@ def check_ip_permissions_for_admin_exposure(ip_perms: List[Dict[str, Any]]) -> L
 
 class SecurityGroupOpenIngressActivityRule(DetectionRule):
     """Detects AuthorizeSecurityGroupIngress calls opening ports 22 or 3389 to 0.0.0.0/0."""
+
     rule_id = "CS-CT-NET-001"
     name = "Security Group Ingress Opened to Internet"
     description = "CloudTrail event indicates a security group was modified to allow inbound traffic from 0.0.0.0/0 on sensitive ports."
@@ -81,7 +85,7 @@ class SecurityGroupOpenIngressActivityRule(DetectionRule):
             if r.event_name == "AuthorizeSecurityGroupIngress":
                 params = r.request_parameters
                 group_id = params.get("groupId") or "UnknownSecurityGroup"
-                
+
                 # Check ipPermissions
                 perms = params.get("ipPermissions", {})
                 perm_items = []
@@ -91,17 +95,23 @@ class SecurityGroupOpenIngressActivityRule(DetectionRule):
                     perm_items = perms
 
                 exposures = check_ip_permissions_for_admin_exposure(perm_items)
-                
+
                 # If not found in ipPermissions, check top-level requestParameters
                 if not exposures:
                     cidr_ip = params.get("cidrIp")
                     from_p = params.get("fromPort")
                     to_p = params.get("toPort")
-                    if cidr_ip in ["0.0.0.0/0", "::/0"] and from_p is not None:
+                    if (
+                        cidr_ip in ["0.0.0.0/0", "::/0"]
+                        and from_p is not None
+                        and to_p is not None
+                    ):
                         try:
-                            if int(from_p) <= 22 <= int(to_p):
+                            f_val = int(from_p)
+                            t_val = int(to_p)
+                            if f_val <= 22 <= t_val:
                                 exposures.append("Port 22 (SSH)")
-                            if int(from_p) <= 3389 <= int(to_p):
+                            if f_val <= 3389 <= t_val:
                                 exposures.append("Port 3389 (RDP)")
                         except (ValueError, TypeError):
                             pass

@@ -1,4 +1,5 @@
 """Detection rules for S3 storage exposure events in CloudTrail."""
+
 from __future__ import annotations
 
 import json
@@ -17,6 +18,7 @@ from cloudsentry.detection.rules.base import DetectionRule
 
 class S3PublicExposureActivityRule(DetectionRule):
     """Detects API calls that grant public access to S3 buckets or remove public access blocks."""
+
     rule_id = "CS-CT-S3-001"
     name = "S3 Storage Public Exposure Modification"
     description = "A CloudTrail event indicates modification of an S3 bucket policy or ACL granting public internet access."
@@ -39,7 +41,9 @@ class S3PublicExposureActivityRule(DetectionRule):
 
             event_name = r.event_name
             params = r.request_parameters
-            bucket_name = params.get("bucketName") or (r.resources[0].get("ARN", "") if r.resources else "UnknownBucket")
+            bucket_name = params.get("bucketName") or (
+                r.resources[0].get("ARN", "") if r.resources else "UnknownBucket"
+            )
 
             # 1. PutBucketPolicy
             if event_name == "PutBucketPolicy":
@@ -58,7 +62,10 @@ class S3PublicExposureActivityRule(DetectionRule):
                             stmts = [stmts]
                         for s in stmts:
                             p = s.get("Principal")
-                            if s.get("Effect") == "Allow" and (p == "*" or (isinstance(p, dict) and p.get("AWS") == "*")):
+                            if s.get("Effect") == "Allow" and (
+                                p == "*"
+                                or (isinstance(p, dict) and p.get("AWS") == "*")
+                            ):
                                 alerts.append(
                                     self.create_alert(
                                         title=f"Public S3 Bucket Policy Applied to '{bucket_name}'",

@@ -1,7 +1,8 @@
-"""Dedicated QA capture script for CloudSentry redesign at required resolutions:
-- Desktop: 1400x900
-- Tablet: 820x1080
-- Mobile: 390x844
+"""Complete responsive QA capture script for CloudSentry:
+Captures all seven tabs across:
+- Desktop: 1400 x 900 (Tabs 1-7)
+- Tablet: 820 x 1080 (Tabs 1-7)
+- Mobile: 390 x 844 (Tabs 1-7)
 """
 import subprocess
 import sys
@@ -21,13 +22,36 @@ SCREENSHOTS_DIR = DOCS_DIR / "screenshots"
 QA_AFTER_DIR = SCREENSHOTS_DIR / "qa_after"
 QA_AFTER_DIR.mkdir(parents=True, exist_ok=True)
 
-PORT = 8594
+PORT = 8595
 URL = f"http://localhost:{PORT}"
+
+TAB_NAMES = [
+    ("tab_01_overview", 0),
+    ("tab_02_terraform_scanner", 1),
+    ("tab_03_cloudtrail_investigator", 2),
+    ("tab_04_suspicious_detections", 3),
+    ("tab_05_baseline_analysis", 4),
+    ("tab_06_remediation_verification", 5),
+    ("tab_07_correlated_reports", 6),
+]
+
+
+def capture_all_tabs(page, prefix: str, is_mobile: bool = False):
+    tabs = page.locator('[role="tab"]')
+    assert tabs.count() == 7, f"Expected 7 tabs, got {tabs.count()}"
+
+    for name, idx in TAB_NAMES:
+        if idx > 0:
+            tabs.nth(idx).click(force=True)
+            time.sleep(1.5)
+        out_path = QA_AFTER_DIR / f"{prefix}_{name}.png"
+        page.screenshot(path=str(out_path))
+        print(f"  [+] Captured {prefix} {name}")
 
 
 def main():
     print("=" * 70)
-    print("CloudSentry — Capturing QA Redesign Screenshots")
+    print("CloudSentry — Full 21-Screen Responsive QA Capture")
     print("=" * 70)
 
     proc = subprocess.Popen(
@@ -52,123 +76,62 @@ def main():
             browser = p.chromium.launch(headless=True)
 
             # -------------------------------------------------------------
-            # Desktop View (1400 x 900) - All 7 Tabs
+            # 1. Desktop View (1400 x 900) - Tabs 1 to 7
             # -------------------------------------------------------------
-            print("\n[*] Capturing Desktop (1400 x 900) views...")
-            context_desktop = browser.new_context(viewport={"width": 1400, "height": 900})
-            page = context_desktop.new_page()
-            page.goto(URL, wait_until="networkidle", timeout=30000)
+            print("\n[*] 1. Desktop View (1400 x 900)...")
+            ctx_d = browser.new_context(viewport={"width": 1400, "height": 900})
+            page_d = ctx_d.new_page()
+            page_d.goto(URL, wait_until="networkidle", timeout=30000)
             time.sleep(3)
-
-            # Load demo scenario
-            demo_btn = page.locator('button:has-text("Load \'Operation Exposed Cloud\'")')
+            # Load demo data
+            demo_btn = page_d.locator('button:has-text("Load \'Operation Exposed Cloud\'")')
             if demo_btn.count() > 0:
                 demo_btn.click()
                 time.sleep(3)
-
-            tabs = page.locator('[role="tab"]')
-
-            # Tab 1: Overview
-            page.screenshot(path=str(QA_AFTER_DIR / "desktop_01_overview.png"))
-            page.screenshot(path=str(SCREENSHOTS_DIR / "01_overview.png"))
-            print("  [+] Desktop Tab 1: Overview captured")
-
-            # Tab 2: Terraform Scanner
-            tabs.nth(1).click()
-            time.sleep(2)
-            page.screenshot(path=str(QA_AFTER_DIR / "desktop_02_terraform_scanner.png"))
-            page.screenshot(path=str(SCREENSHOTS_DIR / "02_terraform_scanner.png"))
-            print("  [+] Desktop Tab 2: Terraform Scanner captured")
-
-            # Tab 3: CloudTrail Investigator
-            tabs.nth(2).click()
-            time.sleep(2)
-            page.screenshot(path=str(QA_AFTER_DIR / "desktop_03_cloudtrail_investigator.png"))
-            page.screenshot(path=str(SCREENSHOTS_DIR / "03_cloudtrail_investigator.png"))
-            print("  [+] Desktop Tab 3: CloudTrail Investigator captured")
-
-            # Tab 4: Suspicious Detections
-            tabs.nth(3).click()
-            time.sleep(2)
-            page.screenshot(path=str(QA_AFTER_DIR / "desktop_04_suspicious_detections.png"))
-            page.screenshot(path=str(SCREENSHOTS_DIR / "04_suspicious_detections.png"))
-            print("  [+] Desktop Tab 4: Suspicious Detections captured")
-
-            # Tab 5: Baseline Analysis
-            tabs.nth(4).click()
-            time.sleep(2)
-            page.screenshot(path=str(QA_AFTER_DIR / "desktop_05_baseline_analysis.png"))
-            page.screenshot(path=str(SCREENSHOTS_DIR / "05_baseline_analysis.png"))
-            print("  [+] Desktop Tab 5: Baseline Analysis captured")
-
-            # Tab 6: Remediation & Verification
-            tabs.nth(5).click()
-            time.sleep(2)
-            page.screenshot(path=str(QA_AFTER_DIR / "desktop_06_remediation_verification.png"))
-            page.screenshot(path=str(SCREENSHOTS_DIR / "06_remediation_verification.png"))
-            print("  [+] Desktop Tab 6: Remediation & Verification captured")
-
-            # Tab 7: Correlated Reports
-            tabs.nth(6).click()
-            time.sleep(2)
-            page.screenshot(path=str(QA_AFTER_DIR / "desktop_07_reports_deliverables.png"))
-            page.screenshot(path=str(SCREENSHOTS_DIR / "07_reports_download.png"))
-            print("  [+] Desktop Tab 7: Reports & Deliverables captured")
-
-            context_desktop.close()
+            capture_all_tabs(page_d, "desktop")
+            # Also update canonical docs/screenshots/
+            page_d.locator('[role="tab"]').nth(0).click()
+            time.sleep(1)
+            page_d.screenshot(path=str(SCREENSHOTS_DIR / "01_overview.png"))
+            ctx_d.close()
 
             # -------------------------------------------------------------
-            # Tablet View (820 x 1080)
+            # 2. Tablet View (820 x 1080) - Tabs 1 to 7
             # -------------------------------------------------------------
-            print("\n[*] Capturing Tablet (820 x 1080) views...")
-            context_tablet = browser.new_context(viewport={"width": 820, "height": 1080})
-            page_tab = context_tablet.new_page()
-            page_tab.goto(URL, wait_until="networkidle", timeout=30000)
+            print("\n[*] 2. Tablet View (820 x 1080)...")
+            ctx_t = browser.new_context(viewport={"width": 820, "height": 1080})
+            page_t = ctx_t.new_page()
+            page_t.goto(URL, wait_until="networkidle", timeout=30000)
             time.sleep(3)
-
-            page_tab.screenshot(path=str(QA_AFTER_DIR / "tablet_01_overview.png"))
-            page_tab.screenshot(path=str(SCREENSHOTS_DIR / "narrow_tablet_768x1024.png"))
-            
-            tabs_tab = page_tab.locator('[role="tab"]')
-            tabs_tab.nth(1).click()
-            time.sleep(2)
-            page_tab.screenshot(path=str(QA_AFTER_DIR / "tablet_02_terraform.png"))
-
-            tabs_tab.nth(2).click()
-            time.sleep(2)
-            page_tab.screenshot(path=str(QA_AFTER_DIR / "tablet_03_cloudtrail.png"))
-            print("  [+] Tablet (820 x 1080) views captured successfully")
-            context_tablet.close()
+            capture_all_tabs(page_t, "tablet")
+            page_t.locator('[role="tab"]').nth(0).click()
+            time.sleep(1)
+            page_t.screenshot(path=str(SCREENSHOTS_DIR / "narrow_tablet_768x1024.png"))
+            ctx_t.close()
 
             # -------------------------------------------------------------
-            # Mobile View (390 x 844)
+            # 3. Mobile View (390 x 844) - Tabs 1 to 7
             # -------------------------------------------------------------
-            print("\n[*] Capturing Mobile (390 x 844) views...")
-            context_mobile = browser.new_context(viewport={"width": 390, "height": 844})
-            page_mob = context_mobile.new_page()
-            page_mob.goto(URL, wait_until="networkidle", timeout=30000)
+            print("\n[*] 3. Mobile View (390 x 844)...")
+            ctx_m = browser.new_context(viewport={"width": 390, "height": 844})
+            page_m = ctx_m.new_page()
+            page_m.goto(URL, wait_until="networkidle", timeout=30000)
             time.sleep(3)
-
-            # Close sidebar overlay on mobile if open so content is accessible
-            sidebar_close = page_mob.locator('button[data-testid="stSidebarCollapseButton"]')
-            if sidebar_close.count() > 0 and sidebar_close.first.is_visible():
-                sidebar_close.first.click()
+            # Collapse sidebar on mobile if open
+            sb_close = page_m.locator('button[data-testid="stSidebarCollapseButton"]')
+            if sb_close.count() > 0 and sb_close.first.is_visible():
+                sb_close.first.click()
                 time.sleep(1)
-
-            page_mob.screenshot(path=str(QA_AFTER_DIR / "mobile_01_overview.png"))
-            page_mob.screenshot(path=str(SCREENSHOTS_DIR / "narrow_mobile_390x844.png"))
-
-            tabs_mob = page_mob.locator('[role="tab"]')
-            tabs_mob.nth(1).click(force=True)
-            time.sleep(2)
-            page_mob.screenshot(path=str(QA_AFTER_DIR / "mobile_02_terraform.png"))
-            print("  [+] Mobile (390 x 844) views captured successfully")
-            context_mobile.close()
+            capture_all_tabs(page_m, "mobile", is_mobile=True)
+            page_m.locator('[role="tab"]').nth(0).click(force=True)
+            time.sleep(1)
+            page_m.screenshot(path=str(SCREENSHOTS_DIR / "narrow_mobile_390x844.png"))
+            ctx_m.close()
 
             browser.close()
 
         print("\n" + "=" * 70)
-        print("[+] ALL QA REDESIGN SCREENSHOTS CAPTURED SUCCESSFULLY")
+        print("[+] ALL 21 RESPONSIVE SCREENSHOTS CAPTURED SUCCESSFULLY")
         print("=" * 70)
 
     finally:

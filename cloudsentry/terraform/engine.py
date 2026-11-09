@@ -1,11 +1,16 @@
 """Terraform security analysis engine."""
+
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Dict, List, Optional, Union
+from typing import List, Optional, Union
 
 from cloudsentry.core.models import Severity, TerraformFinding
-from cloudsentry.terraform.parser import ParsedResource, ParsedTerraformFile, TerraformParser
+from cloudsentry.terraform.parser import (
+    ParsedResource,
+    ParsedTerraformFile,
+    TerraformParser,
+)
 from cloudsentry.terraform.rules import ALL_TERRAFORM_RULES, TerraformRule
 
 
@@ -26,12 +31,23 @@ class TerraformEngine:
         parsed_files = self.parser.parse_directory(dir_path)
         return self.analyze_parsed_files(parsed_files)
 
-    def analyze_content(self, content: str, source_file: str = "inline.tf") -> List[TerraformFinding]:
+    def analyze_archive(
+        self, zip_source: Union[str, Path, bytes]
+    ) -> List[TerraformFinding]:
+        """Analyzes all Terraform configurations within an uploaded ZIP archive."""
+        parsed_files = self.parser.parse_archive(zip_source)
+        return self.analyze_parsed_files(parsed_files)
+
+    def analyze_content(
+        self, content: str, source_file: str = "inline.tf"
+    ) -> List[TerraformFinding]:
         """Analyzes in-memory HCL content."""
         parsed_file = self.parser.parse_string(content, source_file=source_file)
         return self.analyze_parsed_files([parsed_file])
 
-    def analyze_parsed_files(self, parsed_files: List[ParsedTerraformFile]) -> List[TerraformFinding]:
+    def analyze_parsed_files(
+        self, parsed_files: List[ParsedTerraformFile]
+    ) -> List[TerraformFinding]:
         """Analyzes a list of pre-parsed Terraform files."""
         # Aggregate all resources across files
         all_resources: List[ParsedResource] = []

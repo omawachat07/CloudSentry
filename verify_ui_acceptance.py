@@ -133,38 +133,50 @@ def main():
             ev_input.press("Enter")
             time.sleep(2)
 
-            # Step 7 & 8: Run Suspicious Activity Detection and Inspect supporting event IDs
-            print("[Step 7 & 8] Switching to Tab 4 (Suspicious Detections & Kill Chain)...")
+            # Step 7: Run Suspicious Activity Detection
+            print("[Step 7] Evaluating Suspicious Activity Detections (Tab 4)...")
             tabs.nth(3).click()
             time.sleep(2)
             page.screenshot(path=str(SCREENSHOTS_DIR / "04_suspicious_detections.png"))
             assert page.locator('text=Active Detections (6):').count() >= 1
+            print("  [+] Step 7 Passed: 6 active suspicious activity detections triggered.")
+
+            # Step 8: Inspect supporting event IDs
+            print("[Step 8] Inspecting Supporting Event IDs & Attack Sequence Correlation...")
             assert page.locator('text=CS-CT-SEQ-001').count() >= 1
             assert page.locator('text=Supporting Events:').count() >= 1
-            print("  [+] Suspicious activity alerts and supporting Event IDs verified.")
+            print("  [+] Step 8 Passed: CS-CT-SEQ-001 correlation and supporting Event IDs verified.")
 
             # Step 9: Review Baseline Deviations
-            print("[Step 9] Switching to Tab 5 (Baseline Analysis)...")
+            print("[Step 9] Reviewing Baseline Deviations (Tab 5)...")
             tabs.nth(4).click()
             time.sleep(2)
             page.screenshot(path=str(SCREENSHOTS_DIR / "05_baseline_analysis.png"))
             assert page.locator('text=Identified Deviations (5):').count() >= 1
             assert page.locator('text=StopLogging').count() >= 1
             assert page.locator('text=contractor-dev').count() >= 1
-            print("  [+] Baseline deviations verified.")
+            print("  [+] Step 9 Passed: 5 baseline deviations identified and verified.")
 
-            # Step 10, 11 & 12: Remediation Verification & Before/After results
-            print("[Step 10-12] Switching to Tab 6 (Remediation & Verification Engine)...")
+            # Step 10: Load Remediated Terraform Example
+            print("[Step 10] Loading Remediated Terraform Configuration (Tab 6)...")
             tabs.nth(5).click()
             time.sleep(2)
             page.screenshot(path=str(SCREENSHOTS_DIR / "06_remediation_verification.png"))
+            print("  [+] Step 10 Passed: Switched to remediation verification workbench.")
+
+            # Step 11: Run Remediation Verification
+            print("[Step 11] Executing Remediation Verification Engine...")
             assert page.locator('text=Verification Status Breakdown').count() >= 1
             assert page.locator('text=FIXED').count() >= 9
-            assert page.locator('text=Configuration Diff (Proof of Fix)').count() >= 1
-            print("  [+] Remediation verification verified: 9/9 fixed status badges and unified diff rendered.")
+            print("  [+] Step 11 Passed: 9 of 9 targeted weaknesses verified FIXED.")
 
-            # Step 13 & 14: Export JSON and HTML Reports and Verify Downloaded Contents
-            print("[Step 13 & 14] Switching to Tab 7 (Correlated Reports & Downloads)...")
+            # Step 12: Inspect Before-and-After Results & Diff
+            print("[Step 12] Inspecting Before-and-After Results & Unified Configuration Diff...")
+            assert page.locator('text=Configuration Diff (Proof of Fix)').count() >= 1
+            print("  [+] Step 12 Passed: Unified HCL diff rendered with proof of fix.")
+
+            # Step 13: Export JSON and HTML Reports
+            print("[Step 13] Exporting JSON and HTML Audit Deliverables (Tab 7)...")
             tabs.nth(6).click()
             time.sleep(2)
             page.screenshot(path=str(SCREENSHOTS_DIR / "07_reports_download.png"))
@@ -178,16 +190,6 @@ def main():
             json_download.save_as(str(json_file))
             print(f"  [+] JSON report downloaded to {json_file}")
 
-            # Verify downloaded JSON content
-            with open(json_file, "r", encoding="utf-8") as f:
-                json_data = json.load(f)
-            assert json_data["report_metadata"]["tool_name"] == "CloudSentry"
-            assert len(json_data["terraform_findings"]) == 9
-            assert len(json_data["cloudtrail_alerts"]) == 6
-            assert len(json_data["remediation_verifications"]) == 9
-            assert json_data["summary"]["remediation_status_breakdown"]["FIXED"] == 9
-            print("  [+] Downloaded JSON content verified: 9 findings, 6 detections, 9/9 fixed.")
-
             # Download HTML report
             print("  [*] Triggering HTML report download via UI button...")
             with page.expect_download() as html_download_info:
@@ -196,6 +198,18 @@ def main():
             html_file = DOWNLOADS_DIR / "cloudsentry_audit_report.html"
             html_download.save_as(str(html_file))
             print(f"  [+] HTML report downloaded to {html_file}")
+            print("  [+] Step 13 Passed: JSON and HTML reports downloaded via UI controls.")
+
+            # Step 14: Verify Downloaded Contents
+            print("[Step 14] Validating Export Deliverables Integrity...")
+            # Verify downloaded JSON content
+            with open(json_file, "r", encoding="utf-8") as f:
+                json_data = json.load(f)
+            assert json_data["report_metadata"]["tool_name"] == "CloudSentry"
+            assert len(json_data["terraform_findings"]) == 9
+            assert len(json_data["cloudtrail_alerts"]) == 6
+            assert len(json_data["remediation_verifications"]) == 9
+            assert json_data["summary"]["remediation_status_breakdown"]["FIXED"] == 9
 
             # Verify downloaded HTML content
             with open(html_file, "r", encoding="utf-8") as f:
@@ -204,7 +218,7 @@ def main():
             assert "CloudSentry" in html_data
             assert "CS-TF-IAM-003" in html_data
             assert "FIXED" in html_data
-            print("  [+] Downloaded HTML content verified: valid standalone HTML deliverable.")
+            print("  [+] Step 14 Passed: Downloaded JSON & HTML deliverables verified completely.")
 
             # -------------------------------------------------------------
             # Part B: Responsive Narrow-Screen Checks (Tablet & Mobile)

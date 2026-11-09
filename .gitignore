@@ -20,6 +20,8 @@ ENV/
 .env
 *.env
 *.local
+*.db
+*.sqlite
 
 # IDEs and editors
 .idea/

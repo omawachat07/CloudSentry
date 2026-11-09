@@ -1,4 +1,5 @@
 """Tests for preventive and detective correlation."""
+
 from cloudsentry.cloudtrail.parser import CloudTrailParser
 from cloudsentry.correlation.correlator import FindingCorrelator
 from cloudsentry.detection.engine import DetectionEngine
@@ -38,7 +39,10 @@ def test_correlation_matching_resource():
 
     assert len(correlated) > 0
     # The S3 finding should be correlated with CONFIRMED_RESOURCE_MATCH
-    matched = next((c for c in correlated if c.correlation_type == "CONFIRMED_RESOURCE_MATCH"), None)
+    matched = next(
+        (c for c in correlated if c.correlation_type == "CONFIRMED_RESOURCE_MATCH"),
+        None,
+    )
     assert matched is not None
     assert len(matched.cloudtrail_alerts) > 0
 
