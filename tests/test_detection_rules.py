@@ -1,12 +1,12 @@
 """Tests for CloudTrail detection engine and security rules."""
 
-from cloudsentry.core.models import AlertType, BaselineProfile, Severity
 from cloudsentry.cloudtrail.parser import CloudTrailParser
+from cloudsentry.core.models import AlertType, BaselineProfile, Severity
 from cloudsentry.detection.engine import DetectionEngine
+from cloudsentry.detection.rules.baseline_rules import BaselineDeviationRule
 from cloudsentry.detection.rules.sequence_rules import (
     PrivilegeEscalationThenPersistenceSequenceRule,
 )
-from cloudsentry.detection.rules.baseline_rules import BaselineDeviationRule
 
 
 def test_s3_public_bucket_policy_detection():

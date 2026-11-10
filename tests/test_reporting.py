@@ -1,6 +1,7 @@
 """Tests for JSON and HTML reporting."""
 
 import json
+
 from cloudsentry.core.models import (
     EvaluationStatus,
     FindingCategory,

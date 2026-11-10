@@ -1,6 +1,7 @@
 """Tests for CloudSentry local SQLite persistence layer, workspaces, and finding lifecycle."""
 
 import pytest
+
 from cloudsentry.db.manager import DatabaseManager
 
 

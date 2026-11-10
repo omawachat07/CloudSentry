@@ -1,216 +1,156 @@
-# 🛡️ CloudSentry v2.0
+# 🛡️ CloudSentry
 
-> **Local-First Cloud Security Assessment & Investigation Workbench**  
-> *Cybersecurity Student Engineering Portfolio Project*  
-> *Status: Fully Implemented & Production-Ready | 100% Offline & Local-First*
-
----
-
-## 📌 Executive Summary
-
-**CloudSentry** is an offline, local-first cloud security assessment and investigation workbench developed as an advanced cybersecurity engineering portfolio project. It bridges **preventative Infrastructure-as-Code analysis (Terraform HCL AST)** and **runtime detective audit log investigation (AWS CloudTrail)** into an authentic, evidence-backed workflow.
-
-Unlike superficial dashboards or bloated pseudo-enterprise ticketing systems, CloudSentry focuses strictly on core cloud security engineering: deterministic Abstract Syntax Tree (AST) parsing, normalized UTC audit trail processing, stateful multi-event attack sequence correlation, baseline deviation detection, and independent rule-based before-and-after remediation verification.
+> **Cloud Security Assessment & Investigation Workbench**  
+> *Assess Terraform infrastructure and investigate AWS CloudTrail audit logs to identify cloud security weaknesses.*
 
 ---
 
-## 🧭 Portfolio Scope Boundaries (Project 04 of 09)
+## 📌 Product Overview
 
-CloudSentry is **Project 04** in a larger nine-project cybersecurity portfolio. It adheres strictly to focused cloud security responsibilities without overlapping other portfolio project domains:
+**CloudSentry** is a focused, local-first Cloud Security Assessment and Investigation Workbench designed for security engineers, cloud architects, and auditors. It provides deterministic static analysis of Infrastructure-as-Code (IaC) alongside stateful runtime audit log investigation without requiring live cloud credentials or external network access.
 
-| Portfolio Project | Core Domain & Reserved Responsibilities | Scope Status in CloudSentry |
+CloudSentry is specifically built to answer two critical security questions:
+1. **Pre-deployment (Preventative Posture):** Does our Terraform infrastructure declare insecure configurations, public attack surfaces, or excessive IAM privileges?
+2. **Post-deployment (Detective Audit):** Do our AWS CloudTrail audit records reveal suspicious actions, multi-stage attack sequences, defense impairment, or baseline deviations?
+
+---
+
+## 🔑 Core Capabilities
+
+| Capability | Engine & Methodology | Security Value |
 | :--- | :--- | :--- |
-| **Project 01 — TraceProof** | SOC operations, SIEM workflows, general log ingestion & detection pipelines. | 🚫 Out of Scope (Reserved for TraceProof) |
-| **Project 02 — CaseTrace** | Digital forensics, evidence acquisition, disk forensics, incident reconstruction. | 🚫 Out of Scope (Reserved for CaseTrace) |
-| **Project 03 — PhishLens** | Email analysis, phishing detection, SPF, DKIM, and DMARC investigation. | 🚫 Out of Scope (Reserved for PhishLens) |
-| **Project 04 — CloudSentry** | **AWS Cloud Configuration, Terraform IaC AST Security & CloudTrail Investigation.** | ✅ **Active Project Core Scope** |
-| **Project 05 — BinaryScope** | Reverse engineering, executable analysis, PE inspection, malware triage. | 🚫 Out of Scope (Reserved for BinaryScope) |
-| **Project 06 — IntelGraph** | Threat intelligence enrichment, OSINT collection, indicator relationship graphs. | 🚫 Out of Scope (Reserved for IntelGraph) |
-| **Project 07 — BountyPilot** | Web application penetration testing, DAST, API vulnerability assessment. | 🚫 Out of Scope (Reserved for BountyPilot) |
-| **Project 08 — ModelGuard** | AI application security, prompt injection defense, LLM red teaming. | 🚫 Out of Scope (Reserved for ModelGuard) |
-| **Project 09 — DroidSleuth** | Android application and APK static/dynamic security analysis. | 🚫 Out of Scope (Reserved for DroidSleuth) |
-
-### 🎯 CloudSentry's Exclusive Core Scope:
-1. **Terraform Infrastructure Security**: HCL AST syntax parsing and line-level misconfiguration detection.
-2. **AWS Cloud Configuration**: Evaluating S3, EC2 Security Groups, EBS, and CloudTrail configurations.
-3. **AWS CloudTrail Audit Investigation**: Fault-tolerant stream parsing, UTC normalization, and raw JSON payload inspection.
-4. **Cloud-Specific Suspicious Activity Detection**: Multi-stage attack sequences (e.g. `CS-CT-SEQ-001` Privilege Escalation $\rightarrow$ Persistence).
-5. **Cloud Identity & Access Analysis**: Identifying wildcard IAM policies and dangerous privilege escalation rights.
-6. **Cloud Security Baseline Deviations**: Detecting unapproved AWS regions, unauthorized principals, and defense impairment calls (`StopLogging`, `DeleteTrail`).
-7. **Cloud Security Remediation Guidance**: Actionable remediation recommendations mapped to CIS AWS benchmarks and MITRE ATT&CK for Cloud.
-8. **Independent Terraform Remediation Verification**: Re-evaluating remediated configurations with the exact same rule engine to mathematically prove fixes.
-9. **Cloud Assessment History & Reports**: Tamper-evident deliverables export (JSON, HTML, CSV) and workspace-isolated scan history.
-
-### 🚫 Intentional Non-Goals:
-- **No General-Purpose SIEM** (no generic syslog or firewall ingestion).
-- **No Enterprise SOC Management** (no shift rotations, SLA clocks, or ticketing queues).
-- **No General DFIR Case Management** (no evidence chain-of-custody or forensic disk image acquisition).
-- **No Complex Enterprise Hierarchy** (no departmental trees or role-approval workflows).
-- **Priority**: Keep CloudSentry smaller, technically deeper, reliable, testable, and demonstrable.
+| **Preventative Infrastructure Assessment** | Abstract Syntax Tree (AST) evaluation using 17 built-in preventative rules | Pinpoints S3 public access risks, unencrypted storage, unrestricted `0.0.0.0/0` ingress, and wildcard IAM policies with exact file names and line ranges. |
+| **Detective Audit Investigation** | Fault-tolerant CloudTrail JSON/JSONL stream parser with UTC timestamp normalization | Unifies diverse audit log formats, standardizes event times to UTC, deduplicates events, and triggers 7 detective security rules. |
+| **Behavioral Baseline Comparison** | Configurable workspace baseline profile for authorized regions and IAM principals | Flags anomalous activity originating from unapproved AWS regions, unknown users, and defense impairment API calls (`StopLogging`, `DeleteTrail`). |
+| **Remediation & Independent Verification** | Same-engine re-evaluation with unified diff proof | Verifies that remediated configurations resolve previous findings without introducing regressions, generating unified diffs as evidence. |
+| **Deliverable Generation** | Cryptographically signed and structured exports | Produces standalone styled HTML reports, structured JSON schemas, and CSV finding spreadsheets ready for stakeholder review. |
 
 ---
 
-## 🚀 8-Tab Technical Architecture & Navigation
+## 🧭 7-Tab Navigation Architecture
 
-The workbench is organized into 8 focused technical modules:
+CloudSentry's user interface is organized into 7 customer-centric navigation tabs aligned with analyst workflows:
 
-| Tab | Module | Description & Engineering Focus |
-| :--- | :--- | :--- |
-| **1** | **Overview** | Posture health metrics, critical weaknesses, active detections, and clear distinction between User Assessment and Synthetic Demo data. |
-| **2** | **Terraform Scanner** | AST inspection supporting `.tf`, `.tf.json`, and `.zip` archives with line-range code evidence and remediation guidance. |
-| **3** | **CloudTrail Investigator** | Normalized UTC audit events, active CloudTrail security alerts, chronological event stream, and raw JSON payload inspector. |
-| **4** | **Detection Rules** | Dedicated Central Rule Catalog indexing all **24 rules** (17 Preventative IaC, 7 Detective CloudTrail) with MITRE ATT&CK mappings and detection logic. |
-| **5** | **Baseline Analysis** | Configurable baseline profile tracking approved regions, authorized principals, and sensitive defense impairment APIs. |
-| **6** | **Remediation & Verification** | Independent verification engine that re-evaluates remediated configurations with identical rules, proving fixes with unified diffs. |
-| **7** | **Scan History & Reports** | Tamper-evident deliverables export (JSON, standalone HTML, CSV), SQLite scan history records, and clean technical finding triage. |
-| **8** | **About & Diagnostics** | Architecture explanation, technical interview talking points, local diagnostics, SQLite database metrics, and offline boundary verification. |
-
----
-
-## 🔑 Core Technical Capabilities
-
-### 1. 🏗️ Preventative Infrastructure Security Analysis (Terraform / HCL)
-* **Real HCL AST Parsing**: Built on `python-hcl2` with brace-depth line tracking to pinpoint exact line spans (`L12-L28`).
-* **Storage Security**: Detects public S3 ACLs, missing default server-side encryption (AES256/KMS), disabled bucket versioning, and missing or permissive S3 Public Access Blocks (`CS-TF-S3-001` through `005`).
-* **Network Exposure**: Identifies Security Group rules exposing port 22 (SSH), port 3389 (RDP), or all-traffic ranges (`-1`) to `0.0.0.0/0` or `::/0` (`CS-TF-NET-001` through `003`).
-* **Identity & Access Management (IAM)**: Flags full administrator wildcards (`Action: "*"` and `Resource: "*"`), broad service wildcards (`s3:*`), and privilege escalation rights (`CS-TF-IAM-001` through `004`).
-* **Logging & Defense Posture**: Detects disabled CloudTrail logging, missing KMS Customer Managed Keys, and single-region logging gaps (`CS-TF-LOG-001` through `003`).
-* **Dynamic Expression Quarantine**: Unresolved variables (`${var.x}`) are flagged explicitly as `status = UNKNOWN` rather than producing false assumptions.
-
-### 2. 📜 AWS CloudTrail Investigation & UTC Normalization
-* **Schema-Aware JSON Ingestion**: Supports single event objects, `{ "Records": [...] }` envelopes, or multi-file directory scans.
-* **Timestamp Normalization**: Converts non-UTC and arbitrary offset timestamps into timezone-aware UTC datetime objects while preserving `file_order_index` for forensic integrity.
-* **Identity Attribution**: Normalizes IAM users, AssumedRole ARNs, Federated credentials, and Root activity.
-
-### 3. 🔍 Suspicious Activity & Attack Sequence Detection
-* **Storage & Network Changes**: Detects `PutBucketPolicy` with `*` principals, public ACL additions, and `AuthorizeSecurityGroupIngress` exposing admin ports.
-* **Multi-Stage Attack Sequences (`CS-CT-SEQ-001`)**: Correlates privilege escalation events (e.g. `AttachUserPolicy` with `AdministratorAccess`) followed by persistence credential creation (`CreateAccessKey`) for the **exact same principal** within a 60-minute window.
-* **Baseline Deviation Analysis (`CS-CT-BASE-001`)**: Compares audit records against approved organizational regions, authorized users, and flags defense impairment calls (`StopLogging`, `DeleteTrail`).
-
-### 4. 🔄 Remediation & Independent Rule-Based Verification
-* **Zero Silent Mutation**: The original Terraform input is permanently preserved.
-* **Re-Evaluation Engine**: The remediated configuration is evaluated using the **exact same rule engine**.
-* **Verification Statuses**: Classifies fixes into `FIXED_VERIFIED`, `STILL_PRESENT`, `REGRESSION_DETECTED`, or `UNKNOWN`.
-* **Proof of Fix**: Computes unified diffs highlighting exact configuration hardening.
-
-### 5. 📑 Evidence-Backed Assessment Reports
-* **JSON Export**: Complete, structured machine-readable assessment schema.
-* **XSS-Safe HTML Report**: Self-contained, responsive report with dark theme styling, severity badges, and strict HTML sanitization against script injection.
-* **CSV Export**: Machine-parsable flat export of findings and metadata.
+1. **Overview**  
+   Executive security posture summary, key vulnerability metrics, quick-action assessment launch points, and recent assessment history.
+2. **Terraform Security**  
+   Upload, validate, and evaluate Terraform configurations (`.tf`, `.tf.json`, `.zip`) against 17 preventative AST rules with concrete line-level evidence and remediation guidance.
+3. **CloudTrail Analysis**  
+   Ingest exported AWS CloudTrail logs (`.json`, `.jsonl`), normalize audit records to UTC, correlate multi-event attack sequences, and inspect raw event payloads.
+4. **Security Rules**  
+   Browse and filter the central catalog of 24 built-in detection rules (17 preventative + 7 detective) with MITRE ATT&CK mappings, detection conditions, and remediation guidance.
+5. **Baseline Policies**  
+   Review and customize approved AWS regions, authorized IAM principals, and sensitive defense actions for behavioral anomaly detection.
+6. **Remediation & Verification**  
+   Upload hardened Terraform configurations to independently verify fixes against identical rule engines with unified diff proof.
+7. **Assessment History & Reports**  
+   Browse workspace scan records, triage findings with risk acceptance justifications and analyst notes, compare scans over time, and download JSON, HTML, and CSV deliverables.
 
 ---
 
-## 📦 Project Structure
+## 🛠️ Operating Instructions
 
-```
-CloudSentry/
-├── cloudsentry/
-│   ├── core/              # Models, Enums (Severity, VerificationStatus), Exceptions
-│   ├── terraform/         # AST parser, line mapper, preventative rule engine
-│   │   └── rules/         # S3, Network, IAM, Logging security rules (17 rules)
-│   ├── cloudtrail/        # JSON parser, UTC normalizer, identity extractor
-│   ├── detection/         # Detective rule engine, sequence correlation, baseline
-│   │   └── rules/         # S3 exposure, SG ingress, IAM elevation, sequences (7 rules)
-│   ├── correlation/       # Preventative-detective evidence link engine
-│   ├── remediation/       # Before-and-after re-evaluation & diff engine
-│   ├── reporting/         # Structured JSON, CSV & injection-safe HTML generators
-│   ├── rules_catalog.py   # Central catalog indexing all 24 rules
-│   ├── db/                # SQLite workspace & finding lifecycle manager
-│   └── cli.py             # Full-featured terminal interface & demo runner
-├── samples/               # Offline sample test fixtures & manual testing protocol
-├── scenarios/
-│   └── operation_exposed_cloud/  # Signature vulnerable & remediated fixtures
-├── app/
-│   └── streamlit_app.py   # 8-tab interactive security workbench interface
-├── tests/                 # 109 automated pytest test cases (100% passing)
-├── docs/                  # Architecture, Rules, Sample Assessment Guide, Threat Model
-├── pyproject.toml
-└── requirements.txt
-```
+### 1. Conducting a Terraform Security Assessment
+1. Navigate to the **Terraform Security** tab.
+2. Review the assessment scope and guidelines in the contextual help expander.
+3. Upload an authorized Terraform file (`.tf`, `.tf.json`) or a project module archive (`.zip`).
+4. CloudSentry validates file integrity, evaluates the parsed AST hierarchy, records findings, and displays rule IDs, affected resource addresses, line numbers, and concrete code evidence.
+5. Use the filter bar to isolate findings by severity (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`) or keyword.
+
+### 2. Investigating AWS CloudTrail Audit Records
+1. Navigate to the **CloudTrail Analysis** tab.
+2. Upload an exported CloudTrail audit log (`.json` or `.jsonl`).
+3. CloudSentry normalizes timestamps to UTC, removes duplicate event IDs, and analyzes the chronological stream for active detections (e.g. multi-event privilege escalation followed by access key creation).
+4. Use the filter toolbar to filter by event name, IAM principal, or AWS region.
+5. Expand individual events in the raw JSON inspector to inspect full API request parameters.
+
+### 3. Verifying Remediations
+1. After scanning an initial configuration in **Terraform Security**, fix the identified misconfigurations in your code.
+2. Navigate to the **Remediation & Verification** tab.
+3. Upload the remediated `.tf` file.
+4. CloudSentry re-evaluates both configurations through identical rules and outputs verification statuses (`FIXED_VERIFIED`, `STILL_PRESENT`, `REGRESSION_DETECTED`) alongside a unified configuration diff.
 
 ---
 
-## 🛠️ Installation & Setup
+## 🔒 Input Formats, Extensions & Upload Protections
 
-CloudSentry requires **Python 3.10+** (tested on Python 3.14).
+| Input Type | Supported Formats | Local Mode Limit | Hosted Mode Limit | Content Validation & Safeguards |
+| :--- | :--- | :--- | :--- | :--- |
+| **Terraform Configurations** | `.tf`, `.tf.json` | 10 MB | 5 MB | Validated UTF-8 text; null bytes rejected; executable magic headers rejected. |
+| **Terraform Modules** | `.zip` archives | 10 MB compressed / 25 MB uncompressed | 5 MB compressed / 25 MB uncompressed | Zip bomb protection (max 100 files, max 25 MB uncompressed); directory traversal (`../`) rejected; extracted to isolated temporary directory with guaranteed cleanup. |
+| **CloudTrail Audit Logs** | `.json`, `.jsonl` | 10 MB | 5 MB | Validated JSON structure; line-by-line syntax validation for `.jsonl`; null bytes and binary headers rejected. |
 
-```bash
-# 1. Clone repository
-git clone https://github.com/omawachat07/CloudSentry.git
-cd CloudSentry
-
-# 2. Install dependencies
-pip install -r requirements.txt
-```
+> [!NOTE]  
+> **Exclude State Files (`.tfstate`):** Do not upload `.tfstate` files to CloudSentry. Terraform state files contain runtime resources and sensitive secrets (passwords, private keys, connection strings) that are unnecessary for static AST analysis.
 
 ---
 
-## 💻 Local Launch Instructions
+## 🛡️ Privacy & Deployment Architecture
 
-### Option A: Interactive Streamlit Web UI
-Launch the local web dashboard:
-```bash
-python -m streamlit run app/streamlit_app.py
-```
-Then open your browser to `http://localhost:8501`.
+CloudSentry supports two distinct deployment modes configured via environment variables:
 
-### Option B: Command-Line Interface (CLI)
-Run the signature demonstration or scan custom files:
-```bash
-# Execute signature scenario with automatic report generation
-python -m cloudsentry.cli demo
+### A. Local Desktop Mode (Default)
+* **Local Persistence:** Assessment findings, workspaces, and audit records are persisted in a local SQLite database (`cloudsentry.db`).
+* **100% Offline Analysis:** Zero outbound network traffic, zero external API calls, and zero telemetry. CloudSentry requires no AWS API keys or cloud credentials.
+* **Persistent History:** Workspaces and assessment deliverables remain accessible across application restarts.
 
-# Scan custom Terraform file or directory
-python -m cloudsentry.cli scan-tf path/to/infrastructure.tf
-
-# Scan custom CloudTrail JSON log
-python -m cloudsentry.cli scan-ct path/to/cloudtrail.json
-```
-
-### Option C: Automated Pytest Suite
-Execute all 103 test cases:
-```bash
-python -m pytest -v
-```
+### B. Hosted Public Mode
+* **Configuration:** Enabled by setting `CLOUDSENTRY_DEPLOYMENT_MODE=HOSTED_PUBLIC` or `CLOUDSENTRY_MODE=HOSTED`.
+* **In-Memory Isolation:** Assessments utilize an ephemeral in-memory SQLite database (`:memory:`) isolated to each browser session.
+* **Zero Permanent Storage:** Uploaded files and assessment findings are never written to permanent disk storage and cannot be viewed by other visitors.
+* **Session Lifecycle:** When the browser tab closes or the session is cleared, all assessment state is permanently discarded.
+* **Public Disclosure:** Displays a clear service disclosure banner alerting users regarding server-side temporary memory processing.
 
 ---
 
-## 🎯 Demonstration Scenario: "Operation Exposed Cloud"
+## ⚖️ Scope Boundaries & Distinctions
 
-CloudSentry includes an isolated synthetic attack scenario demonstrating a complete cloud attack and remediation lifecycle:
-
-1. **Initial Access**: Attacker compromises developer credentials.
-2. **Preventative Scan**: Detects 15 security weaknesses in `scenario_vulnerable.tf` (public S3, open SSH/RDP, unencrypted EBS, wildcard IAM policies).
-3. **Detective Audit**: Parses 32 CloudTrail events, identifying public S3 exposure, open SG ingress, high-privilege IAM policy attachment, and defense impairment (`StopLogging`).
-4. **Attack Correlation (`CS-CT-SEQ-001`)**: Correlates the `AttachUserPolicy` (`AdministratorAccess`) and `CreateAccessKey` events on user `contractor-dev` within 12 minutes (CRITICAL).
-5. **Remediation & Verification**: Evaluates `scenario_remediated.tf`, verifying that all targeted findings are **FIXED_VERIFIED** with zero regressions.
-6. **Deliverables Export**: Outputs JSON, standalone HTML, and CSV assessment packages.
+CloudSentry is an **offline cloud security assessment workbench**, not an enterprise SIEM or SOC ticketing suite:
+* **No General SIEM Operations:** Does not ingest generic Linux syslog, Windows event logs, or network firewall dumps (reserved for enterprise SIEM tools).
+* **No Cloud Mutation:** Never modifies, provisions, or alters cloud resources. Verification is performed through static re-evaluation.
+* **No Administrative Bureaucracy:** Intentionally omits enterprise department hierarchies, approval ticketing queues, and shift rotation schedules to maximize engineering depth and usability.
 
 ---
 
-## 🔒 Security Scope & Boundaries
+## 💻 Local Installation & Quick Start
 
-* **Offline Evaluation**: CloudSentry is intentionally designed as an offline tool. It makes zero live AWS API calls and does not require credentials.
-* **Static Analysis Scope**: Evaluates static HCL AST syntax. Dynamic external data sources or remote modules require inspecting compiled plan JSON.
-* **Deterministic Verification**: Never marks a finding resolved merely because an action occurred; requires independent re-evaluation of the hardened code.
+### Prerequisites
+* Python 3.10 or higher
+* `pip` or virtual environment manager
 
----
+### Setup Instructions
 
-## 📖 Engineering Documentation
+1. **Clone the repository:**
+   ```bash
+   git clone <repository_url>
+   cd Cloudsentary
+   ```
 
-Comprehensive engineering specifications are located in `docs/`:
+2. **Create and activate a virtual environment:**
+   ```bash
+   python -m venv venv
+   # Windows
+   .\venv\Scripts\activate
+   # Linux/macOS
+   source venv/bin/activate
+   ```
 
-- [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md): Protected assets, trust boundaries, threat scenarios, and mitigations.
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): Component diagrams, module responsibilities, and data flows.
-- [docs/RULE_CATALOG.md](docs/RULE_CATALOG.md): Complete specifications for all 14 preventative and 6 detective rules.
-- [docs/TESTING.md](docs/TESTING.md): Pytest test fixtures, edge cases, and coverage results.
-- [docs/EVALUATION.md](docs/EVALUATION.md): Signature demo metrics, false-positive tests, and empirical performance.
-- [docs/INTERVIEW_GUIDE.md](docs/INTERVIEW_GUIDE.md): Technical interview defense questions, trade-offs, and rationale.
+3. **Install dependencies:**
+   ```bash
+   pip install -e .
+   pip install pytest pytest-cov ruff mypy
+   ```
 
----
+4. **Launch the CloudSentry Workbench:**
+   ```bash
+   # Launch in Local Desktop Mode
+   streamlit run app/streamlit_app.py
 
-## 🔒 Security Scope & Limitations
+   # Or launch in Hosted Public Mode
+   $env:CLOUDSENTRY_DEPLOYMENT_MODE="HOSTED_PUBLIC"; streamlit run app/streamlit_app.py
+   ```
 
-* **Offline Evaluation**: CloudSentry is intentionally designed as an offline tool. It makes zero live AWS API calls and does not require credentials.
-* **Static Analysis Scope**: Evaluates static HCL AST syntax. Dynamic external data sources or remote modules require inspecting compiled plan JSON.
-* **Deterministic Verification**: Never marks a finding resolved merely because an action occurred; requires independent re-evaluation of the hardened code.
+5. **Run the Automated Test Suite:**
+   ```bash
+   pytest -q
+   ```

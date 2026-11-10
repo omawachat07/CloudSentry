@@ -1,6 +1,7 @@
 """Tests for Terraform HCL parser."""
 
 import pytest
+
 from cloudsentry.core.exceptions import TerraformParseError
 from cloudsentry.terraform.parser import TerraformParser
 

@@ -1,6 +1,7 @@
 """Headless automated UI tests for Streamlit application using AppTest."""
 
 from pathlib import Path
+
 from streamlit.testing.v1 import AppTest
 
 
@@ -17,16 +18,15 @@ def test_streamlit_app_renders_and_executes():
     assert "CloudSentry" in at.title[0].value
 
     # Verify metrics and tabs render
-    assert len(at.tabs) == 8
+    assert len(at.tabs) == 7
     expected_tab_labels = [
         "Overview",
-        "Terraform Scanner",
-        "CloudTrail Investigator",
-        "Detection Rules",
-        "Baseline Analysis",
+        "Terraform Security",
+        "CloudTrail Analysis",
+        "Security Rules",
+        "Baseline Policies",
         "Remediation & Verification",
-        "Scan History & Reports",
-        "About & Diagnostics",
+        "Assessment History & Reports",
     ]
     actual_labels = [t.label for t in at.tabs]
     assert actual_labels == expected_tab_labels

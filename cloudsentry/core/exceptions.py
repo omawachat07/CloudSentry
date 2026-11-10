@@ -51,3 +51,9 @@ class BaselineConfigError(CloudSentryError):
     """Raised when baseline profile format is invalid."""
 
     pass
+
+
+class UploadSecurityError(CloudSentryError):
+    """Raised when an uploaded file violates security constraints or limits."""
+
+    pass

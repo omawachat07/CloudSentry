@@ -2,6 +2,7 @@
 
 import io
 import zipfile
+
 import pytest
 
 from cloudsentry.cloudtrail.parser import CloudTrailParser

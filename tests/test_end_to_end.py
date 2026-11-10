@@ -1,6 +1,7 @@
 """End-to-end integration test for 'Operation Exposed Cloud' demonstration."""
 
 from pathlib import Path
+
 from cloudsentry.cli import run_signature_demo
 from cloudsentry.cloudtrail.parser import CloudTrailParser
 from cloudsentry.detection.baseline import BaselineAnalyzer

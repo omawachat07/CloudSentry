@@ -1,7 +1,9 @@
 """Tests for CloudSentry SQLite database integrity, triggers, and immutability."""
 
 import sqlite3
+
 import pytest
+
 from cloudsentry.db.manager import DatabaseManager
 
 

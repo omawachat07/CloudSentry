@@ -1,6 +1,7 @@
 """Tests for strict multi-workspace isolation in CloudSentry."""
 
 import pytest
+
 from cloudsentry.db.manager import DatabaseManager
 from cloudsentry.reporting.multi_reporter import MultiReporter
 

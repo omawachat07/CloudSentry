@@ -12,7 +12,6 @@ from dateutil import parser as dt_parser
 from cloudsentry.core.exceptions import CloudTrailParseError
 from cloudsentry.core.models import CloudTrailRecord
 
-
 MAX_CLOUDTRAIL_BYTES = 50 * 1024 * 1024  # 50 MB safety limit
 
 

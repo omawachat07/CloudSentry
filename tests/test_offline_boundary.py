@@ -1,16 +1,17 @@
 """Tests verifying strict offline, zero-network, and zero-credential boundaries."""
 
 from unittest.mock import patch
+
 import pytest
 
 from cloudsentry.cloudtrail.parser import CloudTrailParser
 from cloudsentry.correlation.correlator import FindingCorrelator
 from cloudsentry.db.manager import DatabaseManager
 from cloudsentry.detection.engine import DetectionEngine
-from cloudsentry.rules_catalog import RuleCatalog
 from cloudsentry.remediation.verifier import RemediationVerifier
 from cloudsentry.reporting.csv_reporter import CSVReporter
 from cloudsentry.reporting.multi_reporter import MultiReporter
+from cloudsentry.rules_catalog import RuleCatalog
 from cloudsentry.terraform.engine import TerraformEngine
 
 

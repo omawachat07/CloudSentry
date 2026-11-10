@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+
 import pytest
 from streamlit.testing.v1 import AppTest
 
@@ -228,7 +229,7 @@ def test_acceptance_rule_catalog_integrity() -> None:
 
 
 def test_acceptance_ui_interaction_and_navigation() -> None:
-    """Test 5: AppTest headless UI interaction, 8 tabs, zero exceptions."""
+    """Test 5: AppTest headless UI interaction, 7 tabs, zero exceptions."""
     app_path = Path(__file__).resolve().parent.parent / "app" / "streamlit_app.py"
     at = AppTest.from_file(str(app_path))
     at.run(timeout=15)
@@ -236,16 +237,15 @@ def test_acceptance_ui_interaction_and_navigation() -> None:
     assert not at.exception
     assert len(at.title) >= 1
     assert "CloudSentry" in at.title[0].value
-    assert len(at.tabs) == 8
+    assert len(at.tabs) == 7
 
     expected_labels = [
         "Overview",
-        "Terraform Scanner",
-        "CloudTrail Investigator",
-        "Detection Rules",
-        "Baseline Analysis",
+        "Terraform Security",
+        "CloudTrail Analysis",
+        "Security Rules",
+        "Baseline Policies",
         "Remediation & Verification",
-        "Scan History & Reports",
-        "About & Diagnostics",
+        "Assessment History & Reports",
     ]
     assert [t.label for t in at.tabs] == expected_labels

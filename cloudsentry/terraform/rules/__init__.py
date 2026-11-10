@@ -1,30 +1,30 @@
 """Collection of all Terraform static security rules."""
 
 from cloudsentry.terraform.rules.base import TerraformRule
-from cloudsentry.terraform.rules.storage import (
-    S3PublicACLRule,
-    S3MissingEncryptionRule,
-    S3MissingVersioningRule,
-    S3MissingPublicAccessBlockRule,
-    S3PublicPolicyRule,
-)
-from cloudsentry.terraform.rules.network import (
-    SecurityGroupSSHExposureRule,
-    SecurityGroupRDPExposureRule,
-    SecurityGroupAllTrafficExposureRule,
-    SecurityGroupUnrestrictedEgressRule,
-)
 from cloudsentry.terraform.rules.iam import (
     IAMFullAdminAccessRule,
+    IAMOverlyPermissiveTrustPolicyRule,
+    IAMPrivilegeEscalationRule,
     IAMWildcardActionRule,
     IAMWildcardResourceRule,
-    IAMPrivilegeEscalationRule,
-    IAMOverlyPermissiveTrustPolicyRule,
 )
 from cloudsentry.terraform.rules.logging import (
     CloudTrailLoggingDisabledRule,
     CloudTrailMissingKMSEncryptionRule,
     CloudTrailNotMultiRegionRule,
+)
+from cloudsentry.terraform.rules.network import (
+    SecurityGroupAllTrafficExposureRule,
+    SecurityGroupRDPExposureRule,
+    SecurityGroupSSHExposureRule,
+    SecurityGroupUnrestrictedEgressRule,
+)
+from cloudsentry.terraform.rules.storage import (
+    S3MissingEncryptionRule,
+    S3MissingPublicAccessBlockRule,
+    S3MissingVersioningRule,
+    S3PublicACLRule,
+    S3PublicPolicyRule,
 )
 
 ALL_TERRAFORM_RULES = [

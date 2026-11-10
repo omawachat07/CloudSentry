@@ -3,6 +3,7 @@
 import io
 import stat
 import zipfile
+
 import pytest
 
 from cloudsentry.core.archive import (

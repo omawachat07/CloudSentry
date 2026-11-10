@@ -6,14 +6,16 @@ import sys
 
 def test_import_extended_detection_rules():
     """Verify that EXTENDED_DETECTION_RULES can be imported from detection.rules and detection."""
+    from cloudsentry.detection import (
+        ALL_DETECTION_RULES as ROOT_ALL_DETECTION_RULES,
+    )
+    from cloudsentry.detection import (
+        EXTENDED_DETECTION_RULES as ROOT_EXTENDED_DETECTION_RULES,
+    )
     from cloudsentry.detection.rules import (
         ALL_DETECTION_RULES,
         EXTENDED_DETECTION_RULES,
         DetectionRule,
-    )
-    from cloudsentry.detection import (
-        ALL_DETECTION_RULES as ROOT_ALL_DETECTION_RULES,
-        EXTENDED_DETECTION_RULES as ROOT_EXTENDED_DETECTION_RULES,
     )
 
     assert len(ALL_DETECTION_RULES) == 6
@@ -25,14 +27,16 @@ def test_import_extended_detection_rules():
 
 def test_import_extended_terraform_rules():
     """Verify that EXTENDED_TERRAFORM_RULES can be imported from terraform.rules and terraform."""
+    from cloudsentry.terraform import (
+        ALL_TERRAFORM_RULES as ROOT_ALL_TERRAFORM_RULES,
+    )
+    from cloudsentry.terraform import (
+        EXTENDED_TERRAFORM_RULES as ROOT_EXTENDED_TERRAFORM_RULES,
+    )
     from cloudsentry.terraform.rules import (
         ALL_TERRAFORM_RULES,
         EXTENDED_TERRAFORM_RULES,
         TerraformRule,
-    )
-    from cloudsentry.terraform import (
-        ALL_TERRAFORM_RULES as ROOT_ALL_TERRAFORM_RULES,
-        EXTENDED_TERRAFORM_RULES as ROOT_EXTENDED_TERRAFORM_RULES,
     )
 
     assert len(ALL_TERRAFORM_RULES) == 15
