@@ -66,8 +66,36 @@ graph TD
 | `cloudsentry.correlation` | Performs strict identifier-based correlation between preventative findings and runtime alerts. | `FindingCorrelator` |
 | `cloudsentry.remediation` | Compares original vs remediated configurations by re-running the exact same rules. | `RemediationVerifier` |
 | `cloudsentry.reporting` | Generates schema-compliant JSON and standalone XSS-safe HTML reports. | `JSONReporter`, `HTMLReporter` |
+| `cloudsentry.db` | Local SQLite database manager for isolated workspace scans and finding history. | `DatabaseManager`, `get_db` |
+| `cloudsentry.rules_catalog` | Central registry indexing all 24 preventative and detective cloud security rules. | `RuleCatalog`, `CatalogRuleEntry` |
 | `cloudsentry.cli` | Standalone command-line interface for CI/CD and terminal execution. | `run_signature_demo`, `main` |
-| `app.streamlit_app` | Interactive local SOC analyst web interface. | Streamlit 7-tab dashboard |
+| `app.streamlit_app` | Interactive local cloud security workbench interface. | Streamlit 9-tab workbench |
+
+---
+
+## 3. Nine-Project Portfolio Scope Boundaries
+
+CloudSentry is **Project 04** in a larger nine-project cybersecurity engineering portfolio. It adheres strictly to focused cloud security responsibilities without overlapping other portfolio project domains:
+
+- **Project 01 — TraceProof**: SOC operations, SIEM workflows and general detection engineering.
+- **Project 02 — CaseTrace**: Digital forensics, evidence acquisition and general incident reconstruction.
+- **Project 03 — PhishLens**: Email analysis, phishing detection, SPF, DKIM and DMARC investigation.
+- **Project 04 — CloudSentry (Active Project)**: Local-First Cloud Security Assessment & Investigation Workbench (exclusive scope: Terraform IaC AST analysis, AWS CloudTrail audit logs, cloud IAM risks, cloud baseline deviations, remediation verification).
+- **Project 05 — BinaryScope**: Reverse engineering, executable analysis, PE inspection and malware triage.
+- **Project 06 — IntelGraph**: Threat intelligence enrichment, OSINT and indicator relationship graphs.
+- **Project 07 — BountyPilot**: Web application penetration testing and vulnerability assessment.
+- **Project 08 — ModelGuard**: AI application security and LLM red teaming.
+- **Project 09 — DroidSleuth**: Android application and APK security analysis.
+
+**Intentional Non-Goals for CloudSentry**:
+- No generic SIEM or SOC ticketing pipelines (handled by TraceProof).
+- No disk forensics or general DFIR acquisition (handled by CaseTrace).
+- No malware reverse-engineering or PE inspection (handled by BinaryScope).
+- No OSINT or external threat intel graphs (handled by IntelGraph).
+- No web application DAST or API vulnerability scanning (handled by BountyPilot).
+- No AI prompt injection red teaming (handled by ModelGuard).
+- No enterprise bureaucracy or multi-user administration.
+- Priority: Make CloudSentry smaller, technically deeper, reliable, testable and demonstrable.
 
 ---
 

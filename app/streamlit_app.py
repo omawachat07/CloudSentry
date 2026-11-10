@@ -1957,6 +1957,64 @@ with tabs[8]:
         unsafe_allow_html=True,
     )
 
+    # 9-Project Cybersecurity Portfolio Architecture & Scope Boundaries
+    with st.expander(
+        "🎯 Portfolio Context: Project 04 in 9-Project Cybersecurity Portfolio",
+        expanded=True,
+    ):
+        st.markdown(
+            """
+            <div style="font-size: 13px; color: var(--cs-text); line-height: 1.6;">
+                <p>
+                    <b>CloudSentry</b> is <b>Project 04</b> in a comprehensive nine-project cybersecurity engineering portfolio. To maintain architectural purity and depth, each project addresses an exclusive, non-overlapping security domain:
+                </p>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 8px; margin: 10px 0;">
+                    <div style="background: var(--cs-surface-raised); border: 1px solid var(--cs-border-soft); border-radius: var(--cs-radius-sm); padding: 8px 10px;">
+                        <span style="font-weight: 600; color: var(--cs-text-strong);">Project 01 — TraceProof</span>
+                        <div style="font-size: 11px; color: var(--cs-text-muted);">SOC operations, SIEM log pipelines, and general detection engineering.</div>
+                    </div>
+                    <div style="background: var(--cs-surface-raised); border: 1px solid var(--cs-border-soft); border-radius: var(--cs-radius-sm); padding: 8px 10px;">
+                        <span style="font-weight: 600; color: var(--cs-text-strong);">Project 02 — CaseTrace</span>
+                        <div style="font-size: 11px; color: var(--cs-text-muted);">Digital forensics, disk evidence acquisition, and incident reconstruction.</div>
+                    </div>
+                    <div style="background: var(--cs-surface-raised); border: 1px solid var(--cs-border-soft); border-radius: var(--cs-radius-sm); padding: 8px 10px;">
+                        <span style="font-weight: 600; color: var(--cs-text-strong);">Project 03 — PhishLens</span>
+                        <div style="font-size: 11px; color: var(--cs-text-muted);">Email analysis, phishing triage, SPF, DKIM, and DMARC verification.</div>
+                    </div>
+                    <div style="background: var(--cs-surface-raised); border: 1px solid var(--cs-accent); border-radius: var(--cs-radius-sm); padding: 8px 10px;">
+                        <span style="font-weight: 700; color: var(--cs-accent);">Project 04 — CloudSentry (Active)</span>
+                        <div style="font-size: 11px; color: var(--cs-text-strong);">Focused Cloud Security Assessment & Investigation Workbench (IaC AST & CloudTrail).</div>
+                    </div>
+                    <div style="background: var(--cs-surface-raised); border: 1px solid var(--cs-border-soft); border-radius: var(--cs-radius-sm); padding: 8px 10px;">
+                        <span style="font-weight: 600; color: var(--cs-text-strong);">Project 05 — BinaryScope</span>
+                        <div style="font-size: 11px; color: var(--cs-text-muted);">Reverse engineering, PE executable inspection, and malware triage.</div>
+                    </div>
+                    <div style="background: var(--cs-surface-raised); border: 1px solid var(--cs-border-soft); border-radius: var(--cs-radius-sm); padding: 8px 10px;">
+                        <span style="font-weight: 600; color: var(--cs-text-strong);">Project 06 — IntelGraph</span>
+                        <div style="font-size: 11px; color: var(--cs-text-muted);">Threat intelligence enrichment, OSINT collection, and indicator graphs.</div>
+                    </div>
+                    <div style="background: var(--cs-surface-raised); border: 1px solid var(--cs-border-soft); border-radius: var(--cs-radius-sm); padding: 8px 10px;">
+                        <span style="font-weight: 600; color: var(--cs-text-strong);">Project 07 — BountyPilot</span>
+                        <div style="font-size: 11px; color: var(--cs-text-muted);">Web application penetration testing and vulnerability assessment.</div>
+                    </div>
+                    <div style="background: var(--cs-surface-raised); border: 1px solid var(--cs-border-soft); border-radius: var(--cs-radius-sm); padding: 8px 10px;">
+                        <span style="font-weight: 600; color: var(--cs-text-strong);">Project 08 — ModelGuard</span>
+                        <div style="font-size: 11px; color: var(--cs-text-muted);">AI application security, prompt injection analysis, and LLM red teaming.</div>
+                    </div>
+                    <div style="background: var(--cs-surface-raised); border: 1px solid var(--cs-border-soft); border-radius: var(--cs-radius-sm); padding: 8px 10px;">
+                        <span style="font-weight: 600; color: var(--cs-text-strong);">Project 09 — DroidSleuth</span>
+                        <div style="font-size: 11px; color: var(--cs-text-muted);">Android mobile application and APK security assessment.</div>
+                    </div>
+                </div>
+                <div style="margin-top: 10px; padding: 10px; background: var(--cs-surface); border-left: 3px solid var(--cs-accent); border-radius: var(--cs-radius-sm);">
+                    <strong style="color: var(--cs-text-strong);">CloudSentry's Strict Scope Boundary:</strong>
+                    CloudSentry deliberately avoids general-purpose SIEM pipelines, generic DFIR casework, web app scanning, and enterprise ticketing bloat. Its priority is technical depth: reliable HCL AST evaluation, stateful CloudTrail correlation, IAM risk detection, baseline deviation analysis, and independent remediation verification.
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
     # Technical Interview Talking Points
     st.markdown("### Technical Interview Deep Dives")
     with st.expander(

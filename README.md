@@ -14,6 +14,42 @@ Unlike superficial dashboards or bloated pseudo-enterprise ticketing systems, Cl
 
 ---
 
+## 🧭 Portfolio Scope Boundaries (Project 04 of 09)
+
+CloudSentry is **Project 04** in a larger nine-project cybersecurity portfolio. It adheres strictly to focused cloud security responsibilities without overlapping other portfolio project domains:
+
+| Portfolio Project | Core Domain & Reserved Responsibilities | Scope Status in CloudSentry |
+| :--- | :--- | :--- |
+| **Project 01 — TraceProof** | SOC operations, SIEM workflows, general log ingestion & detection pipelines. | 🚫 Out of Scope (Reserved for TraceProof) |
+| **Project 02 — CaseTrace** | Digital forensics, evidence acquisition, disk forensics, incident reconstruction. | 🚫 Out of Scope (Reserved for CaseTrace) |
+| **Project 03 — PhishLens** | Email analysis, phishing detection, SPF, DKIM, and DMARC investigation. | 🚫 Out of Scope (Reserved for PhishLens) |
+| **Project 04 — CloudSentry** | **AWS Cloud Configuration, Terraform IaC AST Security & CloudTrail Investigation.** | ✅ **Active Project Core Scope** |
+| **Project 05 — BinaryScope** | Reverse engineering, executable analysis, PE inspection, malware triage. | 🚫 Out of Scope (Reserved for BinaryScope) |
+| **Project 06 — IntelGraph** | Threat intelligence enrichment, OSINT collection, indicator relationship graphs. | 🚫 Out of Scope (Reserved for IntelGraph) |
+| **Project 07 — BountyPilot** | Web application penetration testing, DAST, API vulnerability assessment. | 🚫 Out of Scope (Reserved for BountyPilot) |
+| **Project 08 — ModelGuard** | AI application security, prompt injection defense, LLM red teaming. | 🚫 Out of Scope (Reserved for ModelGuard) |
+| **Project 09 — DroidSleuth** | Android application and APK static/dynamic security analysis. | 🚫 Out of Scope (Reserved for DroidSleuth) |
+
+### 🎯 CloudSentry's Exclusive Core Scope:
+1. **Terraform Infrastructure Security**: HCL AST syntax parsing and line-level misconfiguration detection.
+2. **AWS Cloud Configuration**: Evaluating S3, EC2 Security Groups, EBS, and CloudTrail configurations.
+3. **AWS CloudTrail Audit Investigation**: Fault-tolerant stream parsing, UTC normalization, and raw JSON payload inspection.
+4. **Cloud-Specific Suspicious Activity Detection**: Multi-stage attack sequences (e.g. `CS-CT-SEQ-001` Privilege Escalation $\rightarrow$ Persistence).
+5. **Cloud Identity & Access Analysis**: Identifying wildcard IAM policies and dangerous privilege escalation rights.
+6. **Cloud Security Baseline Deviations**: Detecting unapproved AWS regions, unauthorized principals, and defense impairment calls (`StopLogging`, `DeleteTrail`).
+7. **Cloud Security Remediation Guidance**: Actionable remediation recommendations mapped to CIS AWS benchmarks and MITRE ATT&CK for Cloud.
+8. **Independent Terraform Remediation Verification**: Re-evaluating remediated configurations with the exact same rule engine to mathematically prove fixes.
+9. **Cloud Assessment History & Reports**: Tamper-evident deliverables export (JSON, HTML, CSV) and workspace-isolated scan history.
+
+### 🚫 Intentional Non-Goals:
+- **No General-Purpose SIEM** (no generic syslog or firewall ingestion).
+- **No Enterprise SOC Management** (no shift rotations, SLA clocks, or ticketing queues).
+- **No General DFIR Case Management** (no evidence chain-of-custody or forensic disk image acquisition).
+- **No Complex Enterprise Hierarchy** (no departmental trees or role-approval workflows).
+- **Priority**: Keep CloudSentry smaller, technically deeper, reliable, testable, and demonstrable.
+
+---
+
 ## 🚀 9-Tab Technical Architecture & Navigation
 
 The workbench is organized into 9 focused technical modules:

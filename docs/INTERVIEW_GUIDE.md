@@ -52,3 +52,17 @@ This guide prepares the author to defend the architectural, engineering, and sec
 ### Q4: "What are the known limitations of your Terraform parser?"
 > **Answer**:  
 > "Because CloudSentry operates statically without executing `terraform init`, it does not resolve remote Terraform modules, dynamic external data sources, or remote backend state. In production, this can be complemented by inspecting Terraform plan JSON (`terraform show -json`)."
+
+### Q5: "Where does CloudSentry fit in your broader cybersecurity portfolio, and what are its boundaries?"
+> **Answer**:  
+> "CloudSentry is **Project 04** in a larger nine-project cybersecurity engineering portfolio. Each project has a strict, non-overlapping scope:
+> - **Project 01 (TraceProof)** handles general SOC operations, SIEM workflows, and generic log pipelines.
+> - **Project 02 (CaseTrace)** handles digital forensics, disk acquisition, and general DFIR case reconstruction.
+> - **Project 03 (PhishLens)** handles email security, phishing detection, and SPF/DKIM/DMARC analysis.
+> - **Project 04 (CloudSentry)** is strictly focused on **AWS Cloud Security Assessment and Investigation Workbench**—specifically Terraform IaC AST analysis, CloudTrail audit log investigation, IAM risk evaluation, and independent remediation verification.
+> - **Projects 05–09** cover Binary Reverse Engineering (BinaryScope), OSINT/Threat Intel (IntelGraph), Web AppSec (BountyPilot), AI Security (ModelGuard), and Android APK Security (DroidSleuth).
+> CloudSentry strictly respects these boundaries to maximize technical depth and avoid superficial feature creep."
+
+### Q6: "Why doesn't CloudSentry include enterprise ticketing, team assignments, or complex approval workflows?"
+> **Answer**:  
+> "CloudSentry is an engineering assessment and investigation tool, not an administrative HR platform. Adding pseudo-enterprise features like ticket assignments, department trees, or multi-user approval queues adds cosmetic bulk without demonstrating cybersecurity engineering competence. Instead, CloudSentry prioritizes engineering depth: AST-level static parsing, fault-tolerant UTC audit normalization, sliding-window sequence correlation, and mathematically proving remediation fixes with automated regression testing."
