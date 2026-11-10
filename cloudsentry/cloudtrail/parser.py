@@ -5,9 +5,9 @@ from __future__ import annotations
 import json
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Union, cast
+from typing import Any, Dict, List, Optional, Union
 
-from dateutil import parser as dt_parser  # type: ignore[import-untyped]
+from dateutil import parser as dt_parser
 
 from cloudsentry.core.exceptions import CloudTrailParseError
 from cloudsentry.core.models import CloudTrailRecord
@@ -27,8 +27,7 @@ def parse_timestamp_to_utc(ts_str: Any) -> datetime:
         # Fallback to UTC epoch if missing, never fabricate arbitrary dates
         raise ValueError("Missing or invalid timestamp string")
 
-    parsed_obj = dt_parser.parse(ts_str)
-    parsed_dt: datetime = cast(datetime, parsed_obj)
+    parsed_dt = dt_parser.parse(ts_str)
     if parsed_dt.tzinfo is None:
         parsed_dt = parsed_dt.replace(tzinfo=timezone.utc)
     else:
