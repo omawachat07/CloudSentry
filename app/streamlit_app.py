@@ -13,7 +13,7 @@ from PIL import Image
 
 from cloudsentry.cloudtrail.parser import CloudTrailParser
 from cloudsentry.core.archive import safe_extract_zip
-from cloudsentry.core.models import BaselineProfile
+from cloudsentry.core.models import BaselineProfile, is_user_scan
 from cloudsentry.core.upload_security import (
     UploadSecurityError,
     session_temp_dir,
@@ -486,13 +486,13 @@ DEPLOYMENT_MODE_ENV = os.environ.get(
     os.environ.get("CLOUDSENTRY_MODE", "LOCAL"),
 ).upper()
 
-if "deployment_mode" not in st.session_state:
-    st.session_state.deployment_mode = (
-        "HOSTED_PUBLIC"
-        if DEPLOYMENT_MODE_ENV in ("HOSTED", "HOSTED_PUBLIC", "PUBLIC")
-        else "LOCAL"
-    )
-
+# Deployment mode is strictly controlled by server-side configuration
+server_mode = (
+    "HOSTED_PUBLIC"
+    if DEPLOYMENT_MODE_ENV in ("HOSTED", "HOSTED_PUBLIC", "PUBLIC")
+    else "LOCAL"
+)
+st.session_state.deployment_mode = server_mode
 is_hosted = st.session_state.deployment_mode == "HOSTED_PUBLIC"
 
 if is_hosted:
@@ -659,8 +659,6 @@ def run_full_pipeline() -> None:
 with st.sidebar:
     if LOGO_PNG_PATH.exists():
         st.image(str(LOGO_PNG_PATH), use_container_width=True)
-    st.title("CloudSentry")
-    st.caption(f"CLOUD SECURITY ASSESSMENT & INVESTIGATION | v{__version__}")
 
     # Operating Mode Indicator Card
     if is_hosted:
@@ -723,14 +721,12 @@ with st.sidebar:
             active_ws = db.get_workspace(selected_ws) or active_ws
             st.rerun()
 
-        # Workspace Details Card
+        # Workspace Details Card (Essential information only)
         st.markdown(
             f"""
-            <div style="background: var(--cs-surface-raised); border: 1px solid var(--cs-border); border-radius: var(--cs-radius-sm); padding: 10px 12px; margin-bottom: 12px; font-size: 12px;">
+            <div style="background: var(--cs-surface-raised); border: 1px solid var(--cs-border); border-radius: var(--cs-radius-sm); padding: 8px 12px; margin-bottom: 12px; font-size: 12px;">
                 <div style="color: var(--cs-text); margin-bottom: 3px;"><b>Environment:</b> <span style="color: var(--cs-text-secondary);">{active_ws.get("environment")}</span></div>
-                <div style="color: var(--cs-text); margin-bottom: 3px;"><b>Account Alias:</b> <span style="color: var(--cs-text-secondary);">{active_ws.get("account_alias") or "local-sandbox"}</span></div>
-                <div style="color: var(--cs-text); margin-bottom: 3px;"><b>Default Region:</b> <span style="color: var(--cs-text-secondary);">{active_ws.get("default_region")}</span></div>
-                <div style="font-size: 11px; color: var(--cs-text-muted); margin-top: 6px;">Created: {active_ws.get("created_at", "")[:10]}</div>
+                <div style="color: var(--cs-text);"><b>Region:</b> <span style="color: var(--cs-text-secondary);">{active_ws.get("default_region")}</span></div>
             </div>
             """,
             unsafe_allow_html=True,
@@ -781,21 +777,6 @@ with st.sidebar:
         if st.button("Clear Active Assessment", use_container_width=True):
             reset_to_blank()
             st.info("Cleared active assessment.")
-            st.rerun()
-
-    # Deployment Mode Configuration
-    st.markdown("---")
-    with st.expander("⚙️ Deployment Mode Settings", expanded=False):
-        mode_choice = st.radio(
-            "Select Deployment Mode:",
-            options=["Local Desktop Mode", "Hosted Public Mode"],
-            index=1 if is_hosted else 0,
-            help="Hosted Public Mode isolates assessments into per-session in-memory storage. Local Desktop Mode persists records to SQLite.",
-        )
-        new_mode = "HOSTED_PUBLIC" if mode_choice == "Hosted Public Mode" else "LOCAL"
-        if new_mode != st.session_state.deployment_mode:
-            st.session_state.deployment_mode = new_mode
-            reset_to_blank()
             st.rerun()
 
 
@@ -880,98 +861,27 @@ def format_severity_badge(severity_val: str) -> str:
 # TAB 1: EXECUTIVE OVERVIEW
 # =============================================================================
 with tabs[0]:
-    has_assessment = bool(st.session_state.tf_findings or st.session_state.ct_records)
+    st.title("CloudSentry")
+    st.markdown(
+        """
+        <div style="font-size: 13px; font-weight: 600; color: var(--cs-accent); text-transform: uppercase; letter-spacing: 0.5px; margin-top: -8px; margin-bottom: 8px;">
+            Cloud Security Assessment & Investigation
+        </div>
+        <p style="font-size: 14px; color: var(--cs-text-secondary); line-height: 1.5; margin-bottom: 20px; max-width: 800px;">
+            Assess Terraform infrastructure and investigate AWS CloudTrail records to identify cloud security weaknesses.
+        </p>
+        """,
+        unsafe_allow_html=True,
+    )
 
-    if not has_assessment:
-        st.markdown(
-            f"""
-            <div class="workbench-panel" style="margin-bottom: 20px; padding: 20px 24px;">
-                <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px;">
-                    <div>
-                        <div class="panel-title" style="font-size: 20px; margin-bottom: 4px;">CloudSentry</div>
-                        <div style="font-size: 13px; font-weight: 600; color: var(--cs-accent); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">
-                            Cloud Security Assessment & Investigation
-                        </div>
-                        <div style="font-size: 14px; color: var(--cs-text); line-height: 1.6; max-width: 800px;">
-                            Assess Terraform infrastructure and investigate AWS CloudTrail records to identify cloud security weaknesses.
-                        </div>
-                    </div>
-                    <span class="tech-tag" style="background: var(--cs-surface-raised); color: var(--cs-accent); border: 1px solid var(--cs-border); font-weight: 600;">
-                        {"HOSTED PUBLIC" if is_hosted else "LOCAL WORKSPACE"}
-                    </span>
-                </div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
+    all_scans = db.list_scans(workspace_id=st.session_state.active_workspace_id)
+    user_scans = [s for s in all_scans if is_user_scan(s)]
+    internal_scans = [s for s in all_scans if not is_user_scan(s)]
+    has_active_assessment = bool(
+        st.session_state.tf_findings or st.session_state.ct_records
+    )
 
-        st.markdown("### Start an Assessment")
-        col_act1, col_act2 = st.columns(2, gap="medium")
-        with col_act1:
-            st.markdown(
-                f"""
-                <div class="workbench-panel" style="height: 100%; border: 1px solid var(--cs-border-soft); padding: 18px 20px;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                        <span class="status-badge status-crit">PREVENTATIVE IAC</span>
-                        <span class="tech-tag">{total_preventative} Rules</span>
-                    </div>
-                    <div style="font-weight: 700; font-size: 16px; color: var(--cs-text-strong); margin-bottom: 6px;">
-                        1. Start Terraform Assessment
-                    </div>
-                    <p style="font-size: 13px; color: var(--cs-text-secondary); line-height: 1.5; margin-bottom: 14px;">
-                        Upload and scan Terraform configurations (<code>.tf</code>, <code>.tf.json</code>, or <code>.zip</code> archives). Evaluates AST hierarchy for public S3 buckets, unrestricted ingress, excessive IAM wildcards, and unencrypted storage.
-                    </p>
-                    <div style="font-size: 12px; color: var(--cs-accent); font-weight: 600;">
-                        &rarr; Switch to the <b>Terraform Security</b> tab to upload your files.
-                    </div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-        with col_act2:
-            st.markdown(
-                f"""
-                <div class="workbench-panel" style="height: 100%; border: 1px solid var(--cs-border-soft); padding: 18px 20px;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                        <span class="status-badge status-high">DETECTIVE AUDIT</span>
-                        <span class="tech-tag">{total_detective} Rules</span>
-                    </div>
-                    <div style="font-weight: 700; font-size: 16px; color: var(--cs-text-strong); margin-bottom: 6px;">
-                        2. Investigate CloudTrail Records
-                    </div>
-                    <p style="font-size: 13px; color: var(--cs-text-secondary); line-height: 1.5; margin-bottom: 14px;">
-                        Ingest exported AWS CloudTrail logs (<code>.json</code> or <code>.jsonl</code>). Normalizes UTC timestamps, correlates multi-event attack sequences, detects security defense impairment, and flags baseline anomalies.
-                    </p>
-                    <div style="font-size: 12px; color: var(--cs-accent); font-weight: 600;">
-                        &rarr; Switch to the <b>CloudTrail Analysis</b> tab to upload audit records.
-                    </div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-
-        st.markdown("---")
-        st.markdown("### Recent Assessments")
-        recent_scans = db.list_scans(workspace_id=st.session_state.active_workspace_id)
-        if recent_scans:
-            scan_table_data = [
-                {
-                    "Scan ID": s["id"],
-                    "Timestamp (UTC)": s["created_at"][:19],
-                    "Type": s["scan_type"],
-                    "Source": s.get("input_source", "UPLOAD"),
-                    "Items Processed": s.get("processed_count", 0),
-                    "Findings Found": s.get("findings_count", 0),
-                    "Status": s.get("status", "COMPLETED"),
-                }
-                for s in recent_scans[:5]
-            ]
-            st.dataframe(scan_table_data, use_container_width=True)
-        else:
-            st.info(
-                "No assessments yet. Start by uploading an authorized Terraform configuration or CloudTrail export."
-            )
-    else:
+    if has_active_assessment:
         # Active assessment loaded: display metrics, source metadata, and findings grid
         is_synthetic = st.session_state.is_synthetic_demo
         badge_html = (
@@ -989,7 +899,7 @@ with tabs[0]:
             <div class="workbench-panel" style="margin-bottom: 16px;">
                 <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px;">
                     <div>
-                        <div class="panel-title">Cloud Infrastructure Security Posture & Investigation</div>
+                        <div class="panel-title">Active Infrastructure Security Assessment</div>
                         <div class="panel-subtitle">
                             Workspace: <b>{active_ws.get("name")}</b> ({active_ws.get("environment")}) &bull; Data Source: <b>{src_name}</b> &bull; Assessed: <b>{timestamp_str}</b>
                         </div>
@@ -999,8 +909,8 @@ with tabs[0]:
                 <div style="margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap;">
                     <span class="tech-tag">Source: {src_name}</span>
                     <span class="tech-tag">Timestamp: {timestamp_str}</span>
-                    <span class="tech-tag">Rule Catalog: {total_preventative} Prev / {total_detective} Det ({total_rules} Total)</span>
-                    <span class="tech-tag">Scan ID: {st.session_state.get("last_scan_id", "Initial")}</span>
+                    <span class="tech-tag">Status: COMPLETED</span>
+                    <span class="tech-tag">Scan ID: {st.session_state.get("last_scan_id", "Active")}</span>
                 </div>
             </div>
             """,
@@ -1133,6 +1043,102 @@ with tabs[0]:
                 )
 
             st.markdown("</div>", unsafe_allow_html=True)
+
+    elif user_scans:
+        # Latest user assessment summary when no active session assessment is running
+        latest = user_scans[0]
+        files_str = ", ".join(latest.get("uploaded_filenames", [])) or "User Upload"
+        st.markdown(
+            f"""
+            <div class="workbench-panel" style="margin-bottom: 20px; padding: 16px 20px;">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px;">
+                    <div>
+                        <div class="panel-title" style="font-size: 16px; margin-bottom: 4px;">Latest Assessment in this Workspace</div>
+                        <div style="font-size: 12px; color: var(--cs-text-secondary);">
+                            Scan ID: <code style="color: var(--cs-accent);">{latest["id"]}</code> &bull; Assessed: <b>{latest["created_at"][:19]} UTC</b> &bull; Status: <b>{latest.get("status", "COMPLETED")}</b>
+                        </div>
+                    </div>
+                    <span class="status-badge status-fixed">COMPLETED</span>
+                </div>
+                <div style="margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap;">
+                    <span class="tech-tag">Type: {latest["scan_type"]}</span>
+                    <span class="tech-tag">Source: {latest.get("input_source", "USER_UPLOAD")}</span>
+                    <span class="tech-tag">Target: {files_str}</span>
+                    <span class="tech-tag">Findings: {latest.get("findings_count", 0)}</span>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+    # Simplified Start an Assessment action cards
+    st.markdown("### Start an Assessment")
+    col_act1, col_act2 = st.columns(2, gap="medium")
+    with col_act1:
+        st.markdown(
+            """
+            <div class="workbench-panel" style="height: 100%; border: 1px solid var(--cs-border-soft); padding: 18px 20px;">
+                <div style="font-weight: 700; font-size: 16px; color: var(--cs-text-strong); margin-bottom: 8px;">
+                    1. Start Terraform Assessment
+                </div>
+                <p style="font-size: 13px; color: var(--cs-text-secondary); line-height: 1.5; margin-bottom: 14px;">
+                    Upload and scan Terraform configurations (<code>.tf</code>, <code>.tf.json</code>, or <code>.zip</code> archives). Evaluates HCL structure for misconfigurations and security risks.
+                </p>
+                <div style="font-size: 12px; color: var(--cs-accent); font-weight: 600;">
+                    &rarr; Switch to the <b>Terraform Security</b> tab to upload files.
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    with col_act2:
+        st.markdown(
+            """
+            <div class="workbench-panel" style="height: 100%; border: 1px solid var(--cs-border-soft); padding: 18px 20px;">
+                <div style="font-weight: 700; font-size: 16px; color: var(--cs-text-strong); margin-bottom: 8px;">
+                    2. Investigate CloudTrail Records
+                </div>
+                <p style="font-size: 13px; color: var(--cs-text-secondary); line-height: 1.5; margin-bottom: 14px;">
+                    Ingest exported AWS CloudTrail logs (<code>.json</code> or <code>.jsonl</code>). Analyzes audit trails for suspicious activity, defense impairment, and policy deviations.
+                </p>
+                <div style="font-size: 12px; color: var(--cs-accent); font-weight: 600;">
+                    &rarr; Switch to the <b>CloudTrail Analysis</b> tab to upload audit records.
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+    # Recent Assessments Section
+    st.markdown("---")
+    st.markdown("### Recent Assessments")
+
+    if internal_scans:
+        show_internal = st.checkbox(
+            "Include internal validation records",
+            value=False,
+            key="ov_show_internal_records",
+        )
+        visible_scans = all_scans if show_internal else user_scans
+    else:
+        visible_scans = user_scans
+
+    if visible_scans:
+        scan_table_data = [
+            {
+                "Scan ID": s["id"],
+                "Timestamp (UTC)": s["created_at"][:19],
+                "Type": s["scan_type"],
+                "Source": s.get("input_source", "UPLOAD"),
+                "Items Processed": s.get("processed_count", 0),
+                "Findings Found": s.get("findings_count", 0),
+                "Status": s.get("status", "COMPLETED"),
+            }
+            for s in visible_scans[:5]
+        ]
+        st.dataframe(scan_table_data, use_container_width=True)
+    else:
+        st.info("No assessments yet.")
 
 
 # =============================================================================
@@ -1965,7 +1971,22 @@ with tabs[6]:
     # Scan History Table from DB
     st.markdown("---")
     st.markdown("### Workspace Scan History")
-    scans_list = db.list_scans(workspace_id=st.session_state.active_workspace_id)
+    all_workspace_scans = db.list_scans(
+        workspace_id=st.session_state.active_workspace_id
+    )
+    user_workspace_scans = [s for s in all_workspace_scans if is_user_scan(s)]
+    internal_workspace_scans = [s for s in all_workspace_scans if not is_user_scan(s)]
+
+    if internal_workspace_scans:
+        show_internal_hist = st.checkbox(
+            "Include internal validation records",
+            value=False,
+            key="hist_show_internal_records",
+        )
+        scans_list = all_workspace_scans if show_internal_hist else user_workspace_scans
+    else:
+        scans_list = user_workspace_scans
+
     if scans_list:
         scan_table_data = [
             {
@@ -1981,7 +2002,7 @@ with tabs[6]:
         ]
         st.dataframe(scan_table_data, use_container_width=True)
     else:
-        st.info("No scans recorded for this workspace yet.")
+        st.info("No assessments recorded for this workspace yet.")
 
     # Historical Scan Comparison
     if len(scans_list) >= 2:

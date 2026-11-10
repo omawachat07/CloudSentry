@@ -179,3 +179,23 @@ class BaselineProfile(BaseModel):
     )
     max_sequence_window_minutes: int = 60
     last_updated: Optional[datetime] = None
+
+
+INTERNAL_INPUT_SOURCES = {
+    "ACCEPTANCE_TEST",
+    "ACCEPTANCE_VALIDATION",
+    "SAMPLE_FIXTURE",
+    "DEMO_SCENARIO",
+}
+
+INTERNAL_SCAN_TYPES = {
+    "ACCEPTANCE_VALIDATION",
+    "ACCEPTANCE_TEST",
+}
+
+
+def is_user_scan(s: Dict[str, Any]) -> bool:
+    """Returns True if the scan is an actual user-initiated assessment."""
+    src = (s.get("input_source") or "").upper()
+    stype = (s.get("scan_type") or "").upper()
+    return src not in INTERNAL_INPUT_SOURCES and stype not in INTERNAL_SCAN_TYPES

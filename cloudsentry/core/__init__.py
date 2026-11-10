@@ -9,6 +9,8 @@ from cloudsentry.core.exceptions import (
     VerificationError,
 )
 from cloudsentry.core.models import (
+    INTERNAL_INPUT_SOURCES,
+    INTERNAL_SCAN_TYPES,
     AlertType,
     BaselineProfile,
     CloudTrailRecord,
@@ -21,6 +23,7 @@ from cloudsentry.core.models import (
     Severity,
     TerraformFinding,
     VerificationStatus,
+    is_user_scan,
 )
 from cloudsentry.core.upload_security import (
     ALLOWED_EXTENSIONS,
@@ -58,4 +61,7 @@ __all__ = [
     "session_temp_dir",
     "cleanup_abandoned_temp_dirs",
     "UploadRateLimiter",
+    "INTERNAL_INPUT_SOURCES",
+    "INTERNAL_SCAN_TYPES",
+    "is_user_scan",
 ]

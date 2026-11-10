@@ -71,10 +71,7 @@ def test_public_release_clean_first_use_overview(
 
     # Check exact empty scan string when no scans exist (rendered via st.info)
     all_info = " ".join(i.value for i in at.info)
-    assert (
-        "No assessments yet. Start by uploading an authorized Terraform configuration or CloudTrail export."
-        in all_info
-    )
+    assert "No assessments yet." in all_info
 
 
 def test_public_release_complete_absence_of_internal_content() -> None:
@@ -281,3 +278,156 @@ def test_upload_rate_limiter() -> None:
     assert limiter.is_allowed(client) is True
     # 4th request exceeds threshold
     assert limiter.is_allowed(client) is False
+
+
+def test_sidebar_cleanup_and_branding() -> None:
+    """Verifies that sidebar contains only logo, operating status, and essential workspace metadata."""
+    app_path = Path(__file__).resolve().parent.parent / "app" / "streamlit_app.py"
+    at = AppTest.from_file(str(app_path))
+    at.run(timeout=15)
+
+    assert not at.exception
+
+    # Sidebar has no duplicate st.title
+    assert len(at.sidebar.title) == 0
+
+    # Main content has the primary CloudSentry title
+    assert len(at.title) >= 1
+    assert "CloudSentry" in at.title[0].value
+
+    sidebar_markdown = " ".join(m.value for m in at.sidebar.markdown)
+    all_text = " ".join([m.value for m in at.markdown] + sidebar_markdown.split())
+
+    # No Deployment Mode Settings in UI
+    assert "Deployment Mode Settings" not in all_text
+    assert "Select Deployment Mode:" not in all_text
+
+    # No internal database filenames in sidebar
+    assert "cloudsentry.db" not in sidebar_markdown
+
+    # Essential workspace info is displayed
+    assert "Environment:" in sidebar_markdown
+    assert "Region:" in sidebar_markdown
+
+
+def test_recent_assessments_internal_scans_isolation() -> None:
+    """Verifies that internal validation records are excluded from default Recent Assessments view."""
+    from cloudsentry.core.models import is_user_scan
+
+    # Test classification function
+    internal_scan = {
+        "input_source": "ACCEPTANCE_TEST",
+        "scan_type": "TERRAFORM",
+    }
+    user_scan = {
+        "input_source": "USER_UPLOAD",
+        "scan_type": "TERRAFORM",
+    }
+    fixture_scan = {
+        "input_source": "SAMPLE_FIXTURE",
+        "scan_type": "ACCEPTANCE_VALIDATION",
+    }
+    assert is_user_scan(internal_scan) is False
+    assert is_user_scan(fixture_scan) is False
+    assert is_user_scan(user_scan) is True
+
+    # In local mode with a workspace containing no user assessments (e.g. Production Environment)
+    app_path = Path(__file__).resolve().parent.parent / "app" / "streamlit_app.py"
+    at = AppTest.from_file(str(app_path))
+    at.run(timeout=15)
+
+    assert not at.exception
+
+    # Switch to Production Environment workspace which has no user uploads
+    ws_options = at.sidebar.selectbox[0].options
+    if len(ws_options) > 1:
+        at.sidebar.selectbox[0].select(ws_options[1])
+        at.run(timeout=15)
+        assert not at.exception
+        all_info = " ".join(i.value for i in at.info)
+        assert "No assessments yet." in all_info
+
+
+def test_manual_sample_files_end_to_end() -> None:
+    """Verifies that all 5 sample files in samples/manual/operation_exposed_cloud parse and validate."""
+    from cloudsentry.cloudtrail.parser import CloudTrailParser
+    from cloudsentry.detection.engine import DetectionEngine
+    from cloudsentry.remediation.verifier import RemediationVerifier
+    from cloudsentry.terraform.engine import TerraformEngine
+
+    samples_dir = (
+        Path(__file__).resolve().parent.parent
+        / "samples"
+        / "manual"
+        / "operation_exposed_cloud"
+    )
+
+    # 1. Vulnerable Terraform
+    vuln_path = samples_dir / "vulnerable.tf"
+    assert vuln_path.exists()
+    vuln_bytes = vuln_path.read_bytes()
+    val_res = validate_uploaded_file(vuln_bytes, vuln_path.name)
+    assert val_res.sanitized_filename == "vulnerable.tf"
+    tf_engine = TerraformEngine()
+    vuln_findings = tf_engine.analyze_content(
+        vuln_bytes.decode("utf-8"), source_file="vulnerable.tf"
+    )
+    assert len(vuln_findings) >= 5
+    rule_ids = {f.rule_id for f in vuln_findings}
+    assert "CS-TF-NET-001" in rule_ids  # Public SSH
+    assert "CS-TF-IAM-003" in rule_ids  # Admin IAM
+
+    # 2. Remediated Terraform & Verification
+    rem_path = samples_dir / "remediated.tf"
+    assert rem_path.exists()
+    rem_bytes = rem_path.read_bytes()
+    val_rem = validate_uploaded_file(rem_bytes, rem_path.name)
+    assert val_rem.sanitized_filename == "remediated.tf"
+    verifier = RemediationVerifier(tf_engine)
+    verifs, rem_findings, diff_str = verifier.verify_configurations(
+        original_content=vuln_bytes.decode("utf-8"),
+        remediated_content=rem_bytes.decode("utf-8"),
+        original_file_name="vulnerable.tf",
+        remediated_file_name="remediated.tf",
+    )
+    assert len(verifs) > 0
+    fixed_count = sum(
+        1 for v in verifs if v.remediation_status.value in ("FIXED", "FIXED_VERIFIED")
+    )
+    assert fixed_count > 0
+
+    # 3. CloudTrail Events (JSON)
+    ct_json_path = samples_dir / "cloudtrail_events.json"
+    assert ct_json_path.exists()
+    ct_json_bytes = ct_json_path.read_bytes()
+    val_ct_json = validate_uploaded_file(ct_json_bytes, ct_json_path.name)
+    assert val_ct_json.sanitized_filename == "cloudtrail_events.json"
+    ct_parser = CloudTrailParser()
+    json_records = ct_parser.parse_string(ct_json_bytes.decode("utf-8"))
+    assert len(json_records) > 0
+    sorted_json_records = ct_parser.sort_chronologically(json_records)
+    det_engine = DetectionEngine()
+    json_alerts = det_engine.analyze(sorted_json_records)
+    assert len(json_alerts) > 0
+
+    # 4. CloudTrail Events (JSONL)
+    ct_jsonl_path = samples_dir / "cloudtrail_events.jsonl"
+    assert ct_jsonl_path.exists()
+    ct_jsonl_bytes = ct_jsonl_path.read_bytes()
+    val_ct_jsonl = validate_uploaded_file(ct_jsonl_bytes, ct_jsonl_path.name)
+    assert val_ct_jsonl.sanitized_filename == "cloudtrail_events.jsonl"
+    jsonl_records = ct_parser.parse_string(
+        ct_jsonl_bytes.decode("utf-8"), source_name="cloudtrail_events.jsonl"
+    )
+    assert len(jsonl_records) > 0
+    sorted_jsonl_records = ct_parser.sort_chronologically(jsonl_records)
+    jsonl_alerts = det_engine.analyze(sorted_jsonl_records)
+    assert len(jsonl_alerts) > 0
+
+    # 5. Malformed CloudTrail (JSON) - Graceful failure handling
+    malformed_path = samples_dir / "malformed_cloudtrail.json"
+    assert malformed_path.exists()
+    malformed_bytes = malformed_path.read_bytes()
+    # Structural validation in upload security rejects malformed JSON upfront with UploadSecurityError
+    with pytest.raises(UploadSecurityError, match="Malformed JSON syntax"):
+        validate_uploaded_file(malformed_bytes, malformed_path.name)
