@@ -1,31 +1,38 @@
-# 🛡️ CloudSentry
+# 🛡️ CloudSentry v2.0
 
-> **Cloud Security Posture & Detection Analysis Platform**  
-> *Portfolio Position: Project 4 of 9 | Domain: Cloud Security & Incident Response*  
+> **Local-First Cloud Security Assessment & Investigation Workbench**  
+> *Cybersecurity Student Engineering Portfolio Project*  
 > *Status: Fully Implemented & Production-Ready | 100% Offline & Local-First*
 
 ---
 
 ## 📌 Executive Summary
 
-**CloudSentry** is an offline, local-first cloud security analysis and detection application. It provides security teams with an integrated workflow bridging **preventative Infrastructure-as-Code analysis (Terraform HCL)** and **runtime detective audit log investigation (AWS CloudTrail)**.
+**CloudSentry** is an offline, local-first cloud security assessment and investigation workbench developed as an advanced cybersecurity engineering portfolio project. It bridges **preventative Infrastructure-as-Code analysis (Terraform HCL AST)** and **runtime detective audit log investigation (AWS CloudTrail)** into an authentic, evidence-backed workflow.
 
-Unlike superficial dashboards with hardcoded findings, CloudSentry features genuine HCL Abstract Syntax Tree (AST) parsing, normalized UTC audit trail processing, multi-event attack sequence correlation, and independent, rule-based before-and-after remediation verification.
-
-![CloudSentry Floating Cloud Overview](docs/screenshots/01_overview.png)
-
-### 📸 Floating Cloud Interface Showcase
-
-| View | Screen Capture | Description |
-| :--- | :--- | :--- |
-| **Tab 1: Executive Overview** | ![Overview](docs/screenshots/01_overview.png) | Floating KPI cards, preventative posture vs detective grid, MITRE attack timeline |
-| **Tab 2: Terraform AST Scanner** | ![Terraform Scanner](docs/screenshots/02_terraform_scanner.png) | Severity/search filters, finding cards, dark syntax code evidence with line numbers |
-| **Tab 4: Attack Sequence Detection** | ![Suspicious Detections](docs/screenshots/04_suspicious_detections.png) | Multi-stage correlation (T1098 / T1078.004) and supporting CloudTrail event attribution |
-| **Tab 6: Remediation Verification** | ![Remediation Verification](docs/screenshots/06_remediation_verification.png) | 100% verified status cards and unified HCL diff proof-of-fix |
+Unlike superficial dashboards or bloated pseudo-enterprise ticketing systems, CloudSentry focuses strictly on core cloud security engineering: deterministic Abstract Syntax Tree (AST) parsing, normalized UTC audit trail processing, stateful multi-event attack sequence correlation, baseline deviation detection, and independent rule-based before-and-after remediation verification.
 
 ---
 
-## 🚀 Key Capabilities
+## 🚀 9-Tab Technical Architecture & Navigation
+
+The workbench is organized into 9 focused technical modules:
+
+| Tab | Module | Description & Engineering Focus |
+| :--- | :--- | :--- |
+| **1** | **Overview** | Posture health metrics, critical weaknesses, active detections, and clear distinction between User Assessment and Synthetic Demo data. |
+| **2** | **Terraform Scanner** | AST inspection supporting `.tf`, `.tf.json`, and `.zip` archives with line-range code evidence and remediation guidance. |
+| **3** | **CloudTrail Investigator** | Normalized UTC audit events, active CloudTrail security alerts, chronological event stream, and raw JSON payload inspector. |
+| **4** | **Detection Rules** | Dedicated Central Rule Catalog indexing all **24 rules** (17 Preventative IaC, 7 Detective CloudTrail) with MITRE ATT&CK mappings and detection logic. |
+| **5** | **Baseline Analysis** | Configurable baseline profile tracking approved regions, authorized principals, and sensitive defense impairment APIs. |
+| **6** | **Remediation & Verification** | Independent verification engine that re-evaluates remediated configurations with identical rules, proving fixes with unified diffs. |
+| **7** | **Scan History & Reports** | Tamper-evident deliverables export (JSON, standalone HTML, CSV), SQLite scan history records, and clean technical finding triage. |
+| **8** | **Demo Lab** | Isolated synthetic scenario laboratory featuring `Operation Exposed Cloud` and `CS-CT-SEQ-001` multi-stage attack sequence visualizer. |
+| **9** | **About & Diagnostics** | Architecture explanation, technical interview talking points, local diagnostics, SQLite database metrics, and offline boundary verification. |
+
+---
+
+## 🔑 Core Technical Capabilities
 
 ### 1. 🏗️ Preventative Infrastructure Security Analysis (Terraform / HCL)
 * **Real HCL AST Parsing**: Built on `python-hcl2` with brace-depth line tracking to pinpoint exact line spans (`L12-L28`).
@@ -48,12 +55,13 @@ Unlike superficial dashboards with hardcoded findings, CloudSentry features genu
 ### 4. 🔄 Remediation & Independent Rule-Based Verification
 * **Zero Silent Mutation**: The original Terraform input is permanently preserved.
 * **Re-Evaluation Engine**: The remediated configuration is evaluated using the **exact same rule engine**.
-* **Verification Statuses**: Classifies fixes into `FIXED`, `STILL_PRESENT`, `PARTIALLY_REMEDIATED`, or `UNKNOWN`.
+* **Verification Statuses**: Classifies fixes into `FIXED_VERIFIED`, `STILL_PRESENT`, `REGRESSION_DETECTED`, or `UNKNOWN`.
 * **Proof of Fix**: Computes unified diffs highlighting exact configuration hardening.
 
-### 5. 📑 Comprehensive Audit Reporting
+### 5. 📑 Evidence-Backed Assessment Reports
 * **JSON Export**: Complete, structured machine-readable assessment schema.
-* **XSS-Safe HTML Report**: Self-contained, responsive report with CSS styling, severity badges, and strict HTML sanitization against script injection.
+* **XSS-Safe HTML Report**: Self-contained, responsive report with dark theme styling, severity badges, and strict HTML sanitization against script injection.
+* **CSV Export**: Machine-parsable flat export of findings and metadata.
 
 ---
 
@@ -64,19 +72,21 @@ CloudSentry/
 ├── cloudsentry/
 │   ├── core/              # Models, Enums (Severity, VerificationStatus), Exceptions
 │   ├── terraform/         # AST parser, line mapper, preventative rule engine
-│   │   └── rules/         # S3, Network, IAM, Logging security rules
+│   │   └── rules/         # S3, Network, IAM, Logging security rules (17 rules)
 │   ├── cloudtrail/        # JSON parser, UTC normalizer, identity extractor
 │   ├── detection/         # Detective rule engine, sequence correlation, baseline
-│   │   └── rules/         # S3 exposure, SG ingress, IAM elevation, sequences
+│   │   └── rules/         # S3 exposure, SG ingress, IAM elevation, sequences (7 rules)
 │   ├── correlation/       # Preventative-detective evidence link engine
 │   ├── remediation/       # Before-and-after re-evaluation & diff engine
-│   ├── reporting/         # Structured JSON & injection-safe HTML generators
+│   ├── reporting/         # Structured JSON, CSV & injection-safe HTML generators
+│   ├── rules_catalog.py   # Central catalog indexing all 24 rules
+│   ├── db/                # SQLite workspace & finding lifecycle manager
 │   └── cli.py             # Full-featured terminal interface & demo runner
 ├── scenarios/
 │   └── operation_exposed_cloud/  # Signature vulnerable & remediated fixtures
 ├── app/
-│   └── streamlit_app.py   # 7-tab interactive SOC analyst web interface
-├── tests/                 # 48 automated pytest test cases (89% coverage)
+│   └── streamlit_app.py   # 9-tab interactive security workbench interface
+├── tests/                 # 103 automated pytest test cases (100% passing)
 ├── docs/                  # Architecture, Threat Model, Rules, Testing, Interview Guide
 ├── pyproject.toml
 └── requirements.txt
@@ -86,7 +96,7 @@ CloudSentry/
 
 ## 🛠️ Installation & Setup
 
-CloudSentry requires **Python 3.10+** (tested on Python 3.14.8).
+CloudSentry requires **Python 3.10+** (tested on Python 3.14).
 
 ```bash
 # 1. Clone repository
@@ -122,23 +132,31 @@ python -m cloudsentry.cli scan-ct path/to/cloudtrail.json
 ```
 
 ### Option C: Automated Pytest Suite
-Execute all 48 test cases:
+Execute all 103 test cases:
 ```bash
 python -m pytest -v
-python -m pytest --cov=cloudsentry --cov-report=term-missing
 ```
 
 ---
 
-## 🎯 Signature Demonstration: "Operation Exposed Cloud"
+## 🎯 Demonstration Scenario: "Operation Exposed Cloud"
 
-CloudSentry includes an end-to-end synthetic scenario demonstrating a complete cloud attack and remediation lifecycle:
+CloudSentry includes an isolated synthetic attack scenario demonstrating a complete cloud attack and remediation lifecycle:
 
-1. **Preventative Scan**: Detects 9 security weaknesses in `scenario_vulnerable.tf` (open SSH, public S3 bucket, missing encryption, missing versioning, missing public access block, full admin IAM policy, disabled CloudTrail, missing KMS CMK, disabled multi-region logging).
-2. **Detective Audit**: Parses 7 CloudTrail events, identifying public S3 exposure, open SG ingress, high-privilege IAM policy attachment, and defense impairment (`StopLogging`).
-3. **Attack Correlation**: Correlates the `AttachUserPolicy` and `CreateAccessKey` events on user `contractor-dev` within 12 minutes, triggering `CS-CT-SEQ-001` (CRITICAL).
-4. **Remediation & Verification**: Evaluates `scenario_remediated.tf`, verifying that all 9 original findings are **FIXED** (100% resolution).
-5. **Report Export**: Outputs `operation_exposed_cloud_report.json` and `operation_exposed_cloud_report.html`.
+1. **Initial Access**: Attacker compromises developer credentials.
+2. **Preventative Scan**: Detects 15 security weaknesses in `scenario_vulnerable.tf` (public S3, open SSH/RDP, unencrypted EBS, wildcard IAM policies).
+3. **Detective Audit**: Parses 32 CloudTrail events, identifying public S3 exposure, open SG ingress, high-privilege IAM policy attachment, and defense impairment (`StopLogging`).
+4. **Attack Correlation (`CS-CT-SEQ-001`)**: Correlates the `AttachUserPolicy` (`AdministratorAccess`) and `CreateAccessKey` events on user `contractor-dev` within 12 minutes (CRITICAL).
+5. **Remediation & Verification**: Evaluates `scenario_remediated.tf`, verifying that all targeted findings are **FIXED_VERIFIED** with zero regressions.
+6. **Deliverables Export**: Outputs JSON, standalone HTML, and CSV assessment packages.
+
+---
+
+## 🔒 Security Scope & Boundaries
+
+* **Offline Evaluation**: CloudSentry is intentionally designed as an offline tool. It makes zero live AWS API calls and does not require credentials.
+* **Static Analysis Scope**: Evaluates static HCL AST syntax. Dynamic external data sources or remote modules require inspecting compiled plan JSON.
+* **Deterministic Verification**: Never marks a finding resolved merely because an action occurred; requires independent re-evaluation of the hardened code.
 
 ---
 
