@@ -133,6 +133,11 @@ class SecurityGroupOpenIngressActivityRule(DetectionRule):
                         if has_known_caller
                         else " Caller identity could not be definitively attributed because userIdentity lacks userName, ARN, and principalId."
                     )
+                    ts_lim = (
+                        ""
+                        if r.timestamp_valid
+                        else " Event timestamp is unavailable/invalid; excluded from time-based sequence correlation."
+                    )
                     alerts.append(
                         self.create_alert(
                             title=f"Security Group '{group_id}' Opened to 0.0.0.0/0",
@@ -145,7 +150,7 @@ class SecurityGroupOpenIngressActivityRule(DetectionRule):
                             alert_type=AlertType.CONFIRMED_EXPOSURE,
                             severity=Severity.CRITICAL,
                             confidence=rule_conf,
-                            limitations=self.limitations + attr_lim,
+                            limitations=self.limitations + attr_lim + ts_lim,
                         )
                     )
 

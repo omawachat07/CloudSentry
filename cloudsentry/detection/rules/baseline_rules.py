@@ -90,14 +90,19 @@ class BaselineDeviationRule(DetectionRule):
 
                 event_time_str = (
                     r.event_time.strftime("%Y-%m-%d %H:%M:%S UTC")
-                    if r.event_time is not None
-                    else (r.event_time_raw or "Unavailable")
+                    if (r.timestamp_valid and r.event_time is not None)
+                    else "Timestamp unavailable"
                 )
                 rule_conf = Confidence.HIGH if has_known_caller else Confidence.MEDIUM
                 attr_lim = (
                     ""
                     if has_known_caller
                     else " Caller identity could not be definitively attributed because userIdentity lacks userName, ARN, and principalId."
+                )
+                ts_lim = (
+                    ""
+                    if r.timestamp_valid
+                    else " Event timestamp is unavailable/invalid; excluded from time-based sequence correlation."
                 )
 
                 alerts.append(
@@ -116,7 +121,7 @@ class BaselineDeviationRule(DetectionRule):
                         alert_type=AlertType.BASELINE_DEVIATION,
                         severity=severity,
                         confidence=rule_conf,
-                        limitations=self.limitations + attr_lim,
+                        limitations=self.limitations + attr_lim + ts_lim,
                     )
                 )
 

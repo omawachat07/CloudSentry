@@ -60,6 +60,11 @@ class CloudTrailTamperingActivityRule(DetectionRule):
                     if has_known_caller
                     else " Caller identity could not be definitively attributed because userIdentity lacks userName, ARN, and principalId."
                 )
+                ts_limitation = (
+                    ""
+                    if r.timestamp_valid
+                    else " Event timestamp is unavailable/invalid; excluded from time-based sequence correlation."
+                )
                 explanation = (
                     f"{caller_desc} executed '{r.event_name}' targeting '{trail_name}' in region '{r.aws_region}'. "
                     f"This operation directly impairs audit visibility and blinds security monitoring. "
@@ -82,7 +87,8 @@ class CloudTrailTamperingActivityRule(DetectionRule):
                         remediation=self.remediation,
                         confidence=rule_conf,
                         limitations="Identifies API call execution. Verify whether caller operated under an emergency change ticket."
-                        + attribution_limitation,
+                        + attribution_limitation
+                        + ts_limitation,
                     )
                 )
         return alerts

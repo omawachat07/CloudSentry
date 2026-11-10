@@ -1534,8 +1534,8 @@ with tabs[2]:
         {
             "UTC Timestamp": (
                 r.event_time.strftime("%Y-%m-%d %H:%M:%S")
-                if r.event_time
-                else (r.event_time_raw or "Unavailable")
+                if (r.timestamp_valid and r.event_time is not None)
+                else "Timestamp unavailable"
             ),
             "Event Name": r.event_name,
             "Principal": r.user_name or r.arn or r.principal_id or "Unavailable",
@@ -1555,7 +1555,7 @@ with tabs[2]:
             "Select event to inspect complete JSON record:",
             options=range(len(filtered_records)),
             format_func=lambda i: (
-                f"[{filtered_records[i].event_time.strftime('%H:%M:%S') if filtered_records[i].event_time else 'Unavailable'}] {filtered_records[i].event_name} by {filtered_records[i].user_name or 'N/A'}"
+                f"[{filtered_records[i].event_time.strftime('%H:%M:%S') if (filtered_records[i].timestamp_valid and filtered_records[i].event_time is not None) else 'Timestamp unavailable'}] {filtered_records[i].event_name} by {filtered_records[i].user_name or 'N/A'}"
             ),
         )
         st.json(filtered_records[selected_idx].raw_json)

@@ -206,24 +206,26 @@ class IAMWildcardResourceRule(TerraformRule):
                 continue
 
             if "*" in res_list:
-                # Check if actions are not strictly read-only
-                write_actions = [
-                    a
-                    for a in act_list
-                    if not (
-                        isinstance(a, str)
-                        and (
-                            a.startswith("Describe")
-                            or a.startswith("Get")
-                            or a.startswith("List")
-                        )
-                    )
-                ]
+                # Check if actions are not strictly read-only (ignoring service prefixes like ec2: or s3:)
+                write_actions = []
+                for a in act_list:
+                    if not isinstance(a, str):
+                        continue
+                    action_part = a.split(":")[-1] if ":" in a else a
+                    action_lower = action_part.lower()
+                    if (
+                        action_lower.startswith("describe")
+                        or action_lower.startswith("get")
+                        or action_lower.startswith("list")
+                    ):
+                        continue
+                    write_actions.append(a)
+
                 if write_actions:
                     return self.create_finding(
                         resource=resource,
                         evidence={"actions": write_actions, "resource": "*"},
-                        evidence_text="Statement grants write/modification actions against Resource: '*'.",
+                        evidence_text=f"Statement grants write/modification actions against Resource: '*': {', '.join(write_actions)}.",
                         severity=Severity.HIGH,
                         status=EvaluationStatus.CONFIRMED,
                     )

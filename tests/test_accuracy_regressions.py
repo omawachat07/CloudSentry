@@ -735,3 +735,141 @@ def test_issue7_honest_attribution_across_tampering_rule() -> None:
     assert a.confidence == Confidence.MEDIUM
     assert "Unavailable" in a.explanation
     assert "lacks userName, ARN, and principalId" in a.limitations
+
+
+# =============================================================================
+# ADDITIONAL FINAL MANUAL VALIDATION REGRESSIONS
+# =============================================================================
+
+
+def test_final_validation_invalid_timestamp_display_string() -> None:
+    """Invalid timestamps format as 'Timestamp unavailable', never 00:00:00 or 1970."""
+    parser = CloudTrailParser()
+    payload = {
+        "eventID": "display-ts-01",
+        "eventTime": "not-a-timestamp",
+        "eventName": "DescribeInstances",
+        "eventSource": "ec2.amazonaws.com",
+    }
+    records = parser.parse_string(json.dumps(payload))
+    r = records[0]
+    assert r.timestamp_valid is False
+    assert r.event_time is None
+
+    # Simulate display formatting
+    display_str = (
+        r.event_time.strftime("%Y-%m-%d %H:%M:%S")
+        if (r.timestamp_valid and r.event_time is not None)
+        else "Timestamp unavailable"
+    )
+    assert display_str == "Timestamp unavailable"
+    assert "1970" not in display_str
+    assert "00:00:00" not in display_str
+
+
+def test_final_validation_preserve_single_event_detection_with_invalid_timestamp() -> (
+    None
+):
+    """Preserves valid single-event detections when timestamp is invalid, disclosing limitation."""
+    parser = CloudTrailParser()
+    payload = {
+        "eventID": "s3-no-time-01",
+        "eventTime": "invalid-time",
+        "eventName": "PutBucketPolicy",
+        "eventSource": "s3.amazonaws.com",
+        "userIdentity": {"type": "IAMUser", "userName": "developer"},
+        "requestParameters": {
+            "bucketName": "exposed-bucket",
+            "bucketPolicy": {
+                "Statement": [
+                    {"Effect": "Allow", "Principal": "*", "Action": "s3:GetObject"}
+                ]
+            },
+        },
+    }
+    records = parser.parse_string(json.dumps(payload))
+    assert len(records) == 1
+    assert records[0].timestamp_valid is False
+
+    rule = S3PublicExposureActivityRule()
+    alerts = rule.evaluate(records)
+
+    # Single-event detection triggers because policy is confirmed public
+    assert len(alerts) == 1
+    a = alerts[0]
+    assert a.rule_id == "CS-CT-S3-001"
+    assert a.severity == Severity.CRITICAL
+    # Limitation must clearly disclose timestamp unavailability
+    assert "Event timestamp is unavailable/invalid" in a.limitations
+    assert "excluded from time-based sequence correlation" in a.limitations
+
+
+def test_final_validation_cs_tf_iam_002_readonly_actions_on_wildcard_resource_negative() -> (
+    None
+):
+    """CS-TF-IAM-002 must NOT trigger on read-only actions (Describe/Get/List) with service prefix against Resource '*'."""
+    hcl = """
+    resource "aws_iam_policy" "read_only_inventory" {
+      name        = "ReadOnlyInventoryPolicy"
+      description = "Read-only inventory access across account"
+
+      policy = jsonencode({
+        Version = "2012-10-17"
+        Statement = [
+          {
+            Effect = "Allow"
+            Action = [
+              "ec2:DescribeInstances",
+              "ec2:DescribeSecurityGroups",
+              "s3:ListAllMyBuckets",
+              "s3:GetObject"
+            ]
+            Resource = "*"
+          }
+        ]
+      })
+    }
+    """
+    engine = TerraformEngine()
+    findings = engine.analyze_content(hcl, source_file="main.tf")
+
+    # Read-only actions against Resource '*' must NOT be flagged as wildcard resource write access
+    iam_002_findings = [f for f in findings if f.rule_id == "CS-TF-IAM-002"]
+    assert len(iam_002_findings) == 0
+
+
+def test_final_validation_cs_tf_iam_002_write_actions_on_wildcard_resource_positive() -> (
+    None
+):
+    """CS-TF-IAM-002 triggers when write/modification actions target Resource '*'."""
+    hcl = """
+    resource "aws_iam_policy" "broad_write_policy" {
+      name        = "BroadWritePolicy"
+      description = "Write access to all resources"
+
+      policy = jsonencode({
+        Version = "2012-10-17"
+        Statement = [
+          {
+            Effect = "Allow"
+            Action = [
+              "s3:PutObject",
+              "ec2:RunInstances"
+            ]
+            Resource = "*"
+          }
+        ]
+      })
+    }
+    """
+    engine = TerraformEngine()
+    findings = engine.analyze_content(hcl, source_file="main.tf")
+
+    iam_002_findings = [f for f in findings if f.rule_id == "CS-TF-IAM-002"]
+    assert len(iam_002_findings) == 1
+    f = iam_002_findings[0]
+    assert f.rule_id == "CS-TF-IAM-002"
+    assert f.severity == Severity.HIGH
+    assert "s3:PutObject" in f.evidence_text or "s3:PutObject" in f.evidence.get(
+        "actions", []
+    )

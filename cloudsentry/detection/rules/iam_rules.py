@@ -59,6 +59,11 @@ class IAMPolicyElevationActivityRule(DetectionRule):
                 if has_known_caller
                 else " Caller identity could not be definitively attributed because userIdentity lacks userName, ARN, and principalId."
             )
+            ts_lim = (
+                ""
+                if r.timestamp_valid
+                else " Event timestamp is unavailable/invalid; excluded from time-based sequence correlation."
+            )
 
             # 1. AttachUserPolicy / AttachRolePolicy
             if event_name in [
@@ -84,7 +89,7 @@ class IAMPolicyElevationActivityRule(DetectionRule):
                             alert_type=AlertType.SUSPICIOUS_ACTIVITY,
                             severity=Severity.HIGH,
                             confidence=rule_conf,
-                            limitations=self.limitations + attr_lim,
+                            limitations=self.limitations + attr_lim + ts_lim,
                         )
                     )
 
@@ -132,7 +137,9 @@ class IAMPolicyElevationActivityRule(DetectionRule):
                                         alert_type=AlertType.SUSPICIOUS_ACTIVITY,
                                         severity=Severity.HIGH,
                                         confidence=rule_conf,
-                                        limitations=self.limitations + attr_lim,
+                                        limitations=self.limitations
+                                        + attr_lim
+                                        + ts_lim,
                                     )
                                 )
                                 break
@@ -197,6 +204,11 @@ class SuspiciousAccessKeyCreationRule(DetectionRule):
                     + ("(Created using Root account credentials!)" if is_root else "")
                 )
 
+                ts_lim = (
+                    ""
+                    if r.timestamp_valid
+                    else " Event timestamp is unavailable/invalid; excluded from time-based sequence correlation."
+                )
                 alerts.append(
                     self.create_alert(
                         title=f"Access Key Generated for '{target_user}'",
@@ -206,7 +218,7 @@ class SuspiciousAccessKeyCreationRule(DetectionRule):
                         alert_type=AlertType.SUSPICIOUS_ACTIVITY,
                         severity=severity,
                         confidence=rule_conf,
-                        limitations=self.limitations + attr_lim,
+                        limitations=self.limitations + attr_lim + ts_lim,
                     )
                 )
 

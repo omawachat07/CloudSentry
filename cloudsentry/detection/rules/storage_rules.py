@@ -116,6 +116,11 @@ class S3PublicExposureActivityRule(DetectionRule):
                 if has_known_caller
                 else " Caller identity could not be definitively attributed because userIdentity lacks userName, ARN, and principalId."
             )
+            ts_limitation = (
+                ""
+                if r.timestamp_valid
+                else " Event timestamp is unavailable/invalid; excluded from time-based sequence correlation."
+            )
 
             # 1. PutBucketPolicy
             if event_name == "PutBucketPolicy":
@@ -150,7 +155,9 @@ class S3PublicExposureActivityRule(DetectionRule):
                                 alert_type=AlertType.CONFIRMED_EXPOSURE,
                                 severity=Severity.CRITICAL,
                                 confidence=rule_conf,
-                                limitations=self.limitations + attribution_limitation,
+                                limitations=self.limitations
+                                + attribution_limitation
+                                + ts_limitation,
                             )
                         )
 
@@ -185,7 +192,9 @@ class S3PublicExposureActivityRule(DetectionRule):
                             alert_type=AlertType.CONFIRMED_EXPOSURE,
                             severity=Severity.HIGH,
                             confidence=rule_conf,
-                            limitations=self.limitations + attribution_limitation,
+                            limitations=self.limitations
+                            + attribution_limitation
+                            + ts_limitation,
                         )
                     )
 
@@ -203,7 +212,9 @@ class S3PublicExposureActivityRule(DetectionRule):
                         alert_type=AlertType.SUSPICIOUS_ACTIVITY,
                         severity=Severity.HIGH,
                         confidence=rule_conf,
-                        limitations=self.limitations + attribution_limitation,
+                        limitations=self.limitations
+                        + attribution_limitation
+                        + ts_limitation,
                     )
                 )
 
