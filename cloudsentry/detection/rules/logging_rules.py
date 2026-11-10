@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import List
 
+from cloudsentry.cloudtrail.normalizer import CloudTrailNormalizer
 from cloudsentry.core.models import (
     AlertType,
     CloudTrailRecord,
@@ -39,20 +40,28 @@ class CloudTrailTamperingActivityRule(DetectionRule):
         alerts = []
         for r in records:
             if r.event_name in self.TAMPERING_ACTIONS:
-                caller = (
-                    r.user_name
-                    or r.principal_id
-                    or r.user_identity.get("arn")
-                    or "UnknownCaller"
+                has_known_caller = CloudTrailNormalizer.has_known_principal(r)
+                principal = CloudTrailNormalizer.get_effective_principal(r)
+                ident_type = CloudTrailNormalizer.get_identity_type(r)
+                caller_desc = (
+                    f"Principal '{principal}'"
+                    if has_known_caller
+                    else f"Caller (Identity Type: '{ident_type}', identity details Unavailable)"
                 )
+                rule_conf = Confidence.HIGH if has_known_caller else Confidence.MEDIUM
                 trail_name = (
                     r.request_parameters.get("name")
                     or r.request_parameters.get("trailName")
                     or "UnknownTrail"
                 )
 
+                attribution_limitation = (
+                    ""
+                    if has_known_caller
+                    else " Caller identity could not be definitively attributed because userIdentity lacks userName, ARN, and principalId."
+                )
                 explanation = (
-                    f"Principal '{caller}' executed '{r.event_name}' targeting '{trail_name}' in region '{r.aws_region}'. "
+                    f"{caller_desc} executed '{r.event_name}' targeting '{trail_name}' in region '{r.aws_region}'. "
                     f"This operation directly impairs audit visibility and blinds security monitoring. "
                     f"Recommended investigation: Verify authorized maintenance change window; check IP '{r.source_ip_address}' for anomalous geolocations."
                 )
@@ -71,8 +80,9 @@ class CloudTrailTamperingActivityRule(DetectionRule):
                         mitre_technique=self.mitre_technique,
                         mitre_tactic=self.mitre_tactic,
                         remediation=self.remediation,
-                        confidence=self.confidence,
-                        limitations="Identifies API call execution. Verify whether caller operated under an emergency change ticket.",
+                        confidence=rule_conf,
+                        limitations="Identifies API call execution. Verify whether caller operated under an emergency change ticket."
+                        + attribution_limitation,
                     )
                 )
         return alerts

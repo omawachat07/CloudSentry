@@ -83,7 +83,10 @@ class CloudTrailRecord(BaseModel):
     """Represents a normalized CloudTrail audit event."""
 
     event_id: str
-    event_time: datetime
+    event_time: Optional[datetime] = None
+    event_time_raw: Optional[str] = None
+    timestamp_valid: bool = True
+    timestamp_error: Optional[str] = None
     event_source: str
     event_name: str
     aws_region: str

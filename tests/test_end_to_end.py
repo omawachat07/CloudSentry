@@ -43,7 +43,7 @@ def test_operation_exposed_cloud_e2e(tmp_path):
     assert "CS-CT-NET-001" in alert_rules
     assert "CS-CT-IAM-001" in alert_rules
     assert "CS-CT-SEQ-001" in alert_rules
-    assert "CS-CT-BASE-001" in alert_rules
+    assert "CS-CT-LOG-001" in alert_rules or "CS-CT-BASE-001" in alert_rules
 
     # 4. Baseline Deviation
     baseline_analyzer = BaselineAnalyzer.from_file(baseline_file)

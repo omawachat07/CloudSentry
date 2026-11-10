@@ -117,17 +117,35 @@ class SecurityGroupOpenIngressActivityRule(DetectionRule):
                             pass
 
                 if exposures:
+                    has_known_caller = CloudTrailNormalizer.has_known_principal(r)
+                    principal = CloudTrailNormalizer.get_effective_principal(r)
+                    ident_type = CloudTrailNormalizer.get_identity_type(r)
+                    caller_desc = (
+                        f"Principal '{principal}'"
+                        if has_known_caller
+                        else f"Caller (Identity Type: '{ident_type}', identity details Unavailable)"
+                    )
+                    rule_conf = (
+                        Confidence.HIGH if has_known_caller else Confidence.MEDIUM
+                    )
+                    attr_lim = (
+                        ""
+                        if has_known_caller
+                        else " Caller identity could not be definitively attributed because userIdentity lacks userName, ARN, and principalId."
+                    )
                     alerts.append(
                         self.create_alert(
                             title=f"Security Group '{group_id}' Opened to 0.0.0.0/0",
                             explanation=(
-                                f"Principal '{CloudTrailNormalizer.get_effective_principal(r)}' authorized inbound ingress "
+                                f"{caller_desc} authorized inbound ingress "
                                 f"on security group '{group_id}' exposing: {', '.join(exposures)} to the public internet."
                             ),
                             supporting_event_ids=[r.event_id],
                             affected_resources=[str(group_id)],
                             alert_type=AlertType.CONFIRMED_EXPOSURE,
                             severity=Severity.CRITICAL,
+                            confidence=rule_conf,
+                            limitations=self.limitations + attr_lim,
                         )
                     )
 

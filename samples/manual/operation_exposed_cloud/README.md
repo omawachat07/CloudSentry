@@ -13,8 +13,9 @@ This test pack provides verified synthetic configurations and audit logs designe
 - `remediated.tf`: Remediated configuration demonstrating verified least-privilege, encryption, and logging hardening.
 - `cloudtrail_events.json`: Standard CloudTrail JSON array with 7 chronologically sequenced events depicting an attacker lifecycle.
 - `cloudtrail_events.jsonl`: Identical 7 events formatted as line-delimited JSON Lines (`.jsonl`).
+- `duplicate_events.jsonl`: Validation fixture containing repeated eventIDs (`cs-dup-001`), a unique event (`cs-unique-002`), and a timezone offset event (`cs-tz-003`) to verify deduplication and UTC normalization.
 - `malformed_cloudtrail.json`: Intentionally corrupt JSON structure to verify parser validation and safe error handling.
-- `expected_results.json`: Machine-readable ground truth generated directly by the rule engine.
+*(Note: `expected_checks.json` metadata has been moved to `docs/metadata/expected_checks.json` to prevent accidental ingestion as an audit log.)*
 
 ---
 
@@ -27,7 +28,7 @@ This test pack provides verified synthetic configurations and audit logs designe
 4. Click **Run Terraform Security Scan**.
 - **Expected Outcome:** Exactly 9 preventative security findings appear:
   - 1 Critical (Inbound SSH `CS-TF-NET-001`)
-  - 1 Critical (IAM Wildcard Resource `CS-TF-IAM-003`)
+  - 1 Critical (IAM Full Administrator Privileges `CS-TF-IAM-003`)
   - 1 Critical (CloudTrail Disabled `CS-TF-LOG-001`)
   - 3 High (`CS-TF-S3-001`, `CS-TF-S3-002`, `CS-TF-S3-004`)
   - 1 High (`CS-TF-LOG-003`)
@@ -71,11 +72,13 @@ This test pack provides verified synthetic configurations and audit logs designe
   - `CS-CT-BASE-001`: Baseline Anomaly Detected
 - Multi-stage sequence alert correctly links event `c5a01bc1-1005` (AttachUserPolicy) and event `c5a01bc1-1006` (CreateAccessKey).
 
-### TEST E: Duplicate Event Deduplication
-1. Re-upload or re-import `cloudtrail_events.json`.
+### TEST E: Duplicate Event Deduplication & Timezone Normalization
+1. Upload `duplicate_events.jsonl` into the CloudTrail investigator.
 - **Expected Outcome:**
-  - Ingestion reports zero duplicate records added.
-  - Existing event IDs are preserved without duplicate alert proliferation.
+  - Duplicate event `cs-dup-001` is detected; deduplication reports exactly 1 duplicate skipped.
+  - Exactly 3 unique records (`cs-dup-001`, `cs-unique-002`, `cs-tz-003`) are retained.
+  - Event `cs-tz-003` with timestamp `19:45:00+05:30` is normalized to `14:15:00Z` UTC.
+  - Zero duplicate alerts are created.
 
 ### TEST F: Malformed File Error Isolation
 1. In **CloudTrail Investigation**, upload `malformed_cloudtrail.json`.

@@ -18,7 +18,7 @@ def test_import_extended_detection_rules():
         DetectionRule,
     )
 
-    assert len(ALL_DETECTION_RULES) == 6
+    assert len(ALL_DETECTION_RULES) == 7
     assert len(EXTENDED_DETECTION_RULES) == 7
     assert ROOT_ALL_DETECTION_RULES == ALL_DETECTION_RULES
     assert ROOT_EXTENDED_DETECTION_RULES == EXTENDED_DETECTION_RULES

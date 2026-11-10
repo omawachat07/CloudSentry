@@ -1443,9 +1443,28 @@ with tabs[2]:
                     status="COMPLETED",
                 )
                 st.session_state.last_scan_id = scan_id
-                st.success(
-                    f"Parsed {len(sorted_records)} normalized CloudTrail events from {val_ct_res.sanitized_filename} ({len(alerts)} detective alerts triggered)."
-                )
+
+                status_msg = f"Parsed {len(sorted_records)} normalized CloudTrail events from {val_ct_res.sanitized_filename} ({len(alerts)} detective alerts triggered)."
+                extra_notes = []
+                if ct_parser.duplicate_count > 0:
+                    extra_notes.append(
+                        f"{ct_parser.duplicate_count} duplicate event(s) deduplicated"
+                    )
+                if ct_parser.invalid_timestamp_count > 0:
+                    extra_notes.append(
+                        f"{ct_parser.invalid_timestamp_count} event(s) with unavailable timestamps"
+                    )
+                if extra_notes:
+                    status_msg += f" [{', '.join(extra_notes)}]."
+                st.success(status_msg)
+
+                if ct_parser.last_parse_warnings:
+                    with st.expander(
+                        f"Ingestion Warnings ({len(ct_parser.last_parse_warnings)})",
+                        expanded=False,
+                    ):
+                        for w in ct_parser.last_parse_warnings:
+                            st.caption(f"• {w}")
             except UploadSecurityError as e:
                 st.error(f"Upload rejected: {e}")
             except Exception as e:
@@ -1513,9 +1532,13 @@ with tabs[2]:
 
     records_table = [
         {
-            "UTC Timestamp": r.event_time.strftime("%Y-%m-%d %H:%M:%S"),
+            "UTC Timestamp": (
+                r.event_time.strftime("%Y-%m-%d %H:%M:%S")
+                if r.event_time
+                else (r.event_time_raw or "Unavailable")
+            ),
             "Event Name": r.event_name,
-            "Principal": r.user_name or r.arn or r.principal_id or "Unknown",
+            "Principal": r.user_name or r.arn or r.principal_id or "Unavailable",
             "Source IP": r.source_ip_address or "N/A",
             "Region": r.aws_region,
             "Event ID": r.event_id,
@@ -1532,7 +1555,7 @@ with tabs[2]:
             "Select event to inspect complete JSON record:",
             options=range(len(filtered_records)),
             format_func=lambda i: (
-                f"[{filtered_records[i].event_time.strftime('%H:%M:%S')}] {filtered_records[i].event_name} by {filtered_records[i].user_name or 'N/A'}"
+                f"[{filtered_records[i].event_time.strftime('%H:%M:%S') if filtered_records[i].event_time else 'Unavailable'}] {filtered_records[i].event_name} by {filtered_records[i].user_name or 'N/A'}"
             ),
         )
         st.json(filtered_records[selected_idx].raw_json)

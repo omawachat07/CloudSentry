@@ -40,7 +40,7 @@ samples/manual/operation_exposed_cloud/
 4. **Expected Outcome**:
    - Exactly **9 preventative security weaknesses** are identified:
      - `CS-TF-NET-001` (Critical): Inbound SSH exposed to `0.0.0.0/0`.
-     - `CS-TF-IAM-003` (Critical): IAM Policy granting wildcard resource permissions.
+     - `CS-TF-IAM-003` (Critical): IAM Policy grants full administrator privileges (* on *).
      - `CS-TF-LOG-001` (Critical): CloudTrail audit logging disabled.
      - `CS-TF-S3-001`, `CS-TF-S3-002`, `CS-TF-S3-004` (High): S3 public ACL, missing encryption, missing Public Access Block.
      - `CS-TF-LOG-003` (High): CloudTrail multi-region logging disabled.

@@ -42,7 +42,14 @@ class BaselineDeviationRule(DetectionRule):
     def evaluate(self, records: List[CloudTrailRecord]) -> List[DetectionAlert]:
         alerts = []
         for r in records:
+            has_known_caller = CloudTrailNormalizer.has_known_principal(r)
             principal = CloudTrailNormalizer.get_effective_principal(r)
+            ident_type = CloudTrailNormalizer.get_identity_type(r)
+            title_caller = (
+                f"'{principal}'"
+                if has_known_caller
+                else f"Caller (Identity Type: '{ident_type}', details Unavailable)"
+            )
             reasons = []
 
             # If baseline is not configured, deviation analysis is strictly limited to high-risk impairment actions
@@ -81,13 +88,25 @@ class BaselineDeviationRule(DetectionRule):
                 )
                 severity = Severity.HIGH if is_defense_impairment else Severity.MEDIUM
 
+                event_time_str = (
+                    r.event_time.strftime("%Y-%m-%d %H:%M:%S UTC")
+                    if r.event_time is not None
+                    else (r.event_time_raw or "Unavailable")
+                )
+                rule_conf = Confidence.HIGH if has_known_caller else Confidence.MEDIUM
+                attr_lim = (
+                    ""
+                    if has_known_caller
+                    else " Caller identity could not be definitively attributed because userIdentity lacks userName, ARN, and principalId."
+                )
+
                 alerts.append(
                     self.create_alert(
-                        title=f"Baseline Deviation: {r.event_name} by '{principal}'",
+                        title=f"Baseline Deviation: {r.event_name} by {title_caller}",
                         explanation=(
                             "Audit event deviated from baseline configuration:\n"
                             + "\n".join(f"- {reason}" for reason in reasons)
-                            + f"\n(Event occurred at {r.event_time.strftime('%Y-%m-%d %H:%M:%S UTC')} from IP {r.source_ip_address or 'Unknown'})"
+                            + f"\n(Event occurred at {event_time_str} from IP {r.source_ip_address or 'Unknown'})"
                         ),
                         supporting_event_ids=[r.event_id],
                         affected_resources=CloudTrailNormalizer.extract_affected_resource_names(
@@ -96,6 +115,8 @@ class BaselineDeviationRule(DetectionRule):
                         or [r.event_source],
                         alert_type=AlertType.BASELINE_DEVIATION,
                         severity=severity,
+                        confidence=rule_conf,
+                        limitations=self.limitations + attr_lim,
                     )
                 )
 

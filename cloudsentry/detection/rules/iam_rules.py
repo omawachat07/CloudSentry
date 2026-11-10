@@ -45,6 +45,21 @@ class IAMPolicyElevationActivityRule(DetectionRule):
                 params.get("userName") or params.get("roleName") or "UnknownTarget"
             )
 
+            has_known_caller = CloudTrailNormalizer.has_known_principal(r)
+            principal = CloudTrailNormalizer.get_effective_principal(r)
+            ident_type = CloudTrailNormalizer.get_identity_type(r)
+            caller_desc = (
+                f"Principal '{principal}'"
+                if has_known_caller
+                else f"Caller (Identity Type: '{ident_type}', identity details Unavailable)"
+            )
+            rule_conf = Confidence.HIGH if has_known_caller else Confidence.MEDIUM
+            attr_lim = (
+                ""
+                if has_known_caller
+                else " Caller identity could not be definitively attributed because userIdentity lacks userName, ARN, and principalId."
+            )
+
             # 1. AttachUserPolicy / AttachRolePolicy
             if event_name in [
                 "AttachUserPolicy",
@@ -61,13 +76,15 @@ class IAMPolicyElevationActivityRule(DetectionRule):
                         self.create_alert(
                             title=f"High-Privilege Policy Attached to '{target_identity}'",
                             explanation=(
-                                f"Principal '{CloudTrailNormalizer.get_effective_principal(r)}' attached privileged policy "
+                                f"{caller_desc} attached privileged policy "
                                 f"'{policy_arn}' to '{target_identity}'."
                             ),
                             supporting_event_ids=[r.event_id],
                             affected_resources=[str(target_identity), str(policy_arn)],
                             alert_type=AlertType.SUSPICIOUS_ACTIVITY,
                             severity=Severity.HIGH,
+                            confidence=rule_conf,
+                            limitations=self.limitations + attr_lim,
                         )
                     )
 
@@ -107,13 +124,15 @@ class IAMPolicyElevationActivityRule(DetectionRule):
                                     self.create_alert(
                                         title=f"Full Admin Inline Policy Created for '{target_identity}'",
                                         explanation=(
-                                            f"Principal '{CloudTrailNormalizer.get_effective_principal(r)}' executed {event_name} "
+                                            f"{caller_desc} executed {event_name} "
                                             f"granting Action '*' on Resource '*' to '{target_identity}'."
                                         ),
                                         supporting_event_ids=[r.event_id],
                                         affected_resources=[str(target_identity)],
                                         alert_type=AlertType.SUSPICIOUS_ACTIVITY,
                                         severity=Severity.HIGH,
+                                        confidence=rule_conf,
+                                        limitations=self.limitations + attr_lim,
                                     )
                                 )
                                 break
@@ -145,7 +164,14 @@ class SuspiciousAccessKeyCreationRule(DetectionRule):
 
             if r.event_name == "CreateAccessKey":
                 params = r.request_parameters
+                has_known_caller = CloudTrailNormalizer.has_known_principal(r)
                 caller = CloudTrailNormalizer.get_effective_principal(r)
+                ident_type = CloudTrailNormalizer.get_identity_type(r)
+                caller_desc = (
+                    f"Principal '{caller}'"
+                    if has_known_caller
+                    else f"Caller (Identity Type: '{ident_type}', identity details Unavailable)"
+                )
                 target_user = params.get("userName") or caller
 
                 # Higher severity if created by Root or created for another user
@@ -155,8 +181,14 @@ class SuspiciousAccessKeyCreationRule(DetectionRule):
                 severity = (
                     Severity.HIGH if (is_cross_user or is_root) else Severity.MEDIUM
                 )
+                attr_lim = (
+                    ""
+                    if has_known_caller
+                    else " Caller identity could not be definitively attributed because userIdentity lacks userName, ARN, and principalId."
+                )
+                rule_conf = Confidence.HIGH if has_known_caller else Confidence.MEDIUM
                 explanation = (
-                    f"Principal '{caller}' generated a new IAM access key for '{target_user}'. "
+                    f"{caller_desc} generated a new IAM access key for '{target_user}'. "
                     + (
                         "(Cross-user credential generation detected)"
                         if is_cross_user
@@ -173,6 +205,8 @@ class SuspiciousAccessKeyCreationRule(DetectionRule):
                         affected_resources=[str(target_user)],
                         alert_type=AlertType.SUSPICIOUS_ACTIVITY,
                         severity=severity,
+                        confidence=rule_conf,
+                        limitations=self.limitations + attr_lim,
                     )
                 )
 

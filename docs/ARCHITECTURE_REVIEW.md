@@ -92,7 +92,7 @@ Cloudsentary/
 
 ## 4. Existing Rules Catalog
 
-### 4.1 Preventative Rules (Terraform / HCL) — 15 Rules
+### 4.1 Preventative Rules (Terraform / HCL) — 17 Rules
 | Rule ID | Rule Name | Category | Severity |
 |---|---|---|---|
 | `CS-TF-S3-001` | S3 Bucket Public ACL Exposed | Storage | CRITICAL |
@@ -103,23 +103,26 @@ Cloudsentary/
 | `CS-TF-NET-001`| Security Group Allows Inbound SSH from Internet | Network | HIGH |
 | `CS-TF-NET-002`| Security Group Allows Inbound RDP from Internet | Network | HIGH |
 | `CS-TF-NET-003`| Security Group Ingress Allows All Traffic | Network | CRITICAL |
-| `CS-TF-IAM-001`| IAM Policy Grants Full Administrator Privileges | IAM | CRITICAL |
-| `CS-TF-IAM-002`| IAM Policy Action Contains Dangerous Wildcard | IAM | HIGH |
-| `CS-TF-IAM-003`| IAM Policy Resource Set to Global Wildcard | IAM | MEDIUM |
-| `CS-TF-IAM-004`| IAM Policy Grants Dangerous Privilege Escalation | IAM | HIGH |
+| `CS-TF-NET-004`| Security Group Allows Unrestricted Outbound Internet Access | Network | MEDIUM |
+| `CS-TF-IAM-001`| IAM Policy Uses Wildcard Action | IAM | HIGH |
+| `CS-TF-IAM-002`| IAM Policy Uses Wildcard Resource | IAM | HIGH |
+| `CS-TF-IAM-003`| IAM Policy Grants Full Administrator Privileges | IAM | CRITICAL |
+| `CS-TF-IAM-004`| IAM Policy Grants Potential Privilege Escalation Permissions | IAM | HIGH |
+| `CS-TF-IAM-005`| IAM Role Trust Policy Allows Unrestricted Assumption (*) | IAM | CRITICAL |
 | `CS-TF-LOG-001`| CloudTrail Logging Disabled | Logging | CRITICAL |
 | `CS-TF-LOG-002`| CloudTrail Missing KMS Key Encryption | Logging | MEDIUM |
 | `CS-TF-LOG-003`| CloudTrail Not Configured For Multi-Region | Logging | MEDIUM |
 
-### 4.2 Detective Rules (CloudTrail) — 6 Rules
+### 4.2 Detective Rules (CloudTrail) — 7 Rules
 | Rule ID | Rule Name | Severity | Type | MITRE ATT&CK |
 |---|---|---|---|---|
-| `CS-CT-S3-001` | S3 Bucket Policy Modified to Grant Public Access | CRITICAL | Confirmed Exposure | T1530 |
-| `CS-CT-NET-001`| Security Group Ingress Opened to Internet | HIGH | Suspicious Activity | T1562.007 |
-| `CS-CT-IAM-001`| IAM Policy Modified for Privilege Escalation | HIGH | Suspicious Activity | T1098 |
-| `CS-CT-IAM-002`| IAM Access Key Created | MEDIUM | Suspicious Activity | T1098.001 |
-| `CS-CT-SEQ-001`| Privilege Escalation Followed by Access Key Creation | CRITICAL | Suspicious Activity | T1098 / T1078 |
-| `CS-CT-BASE-001`| Baseline Anomaly Detected | MEDIUM | Baseline Deviation | - |
+| `CS-CT-S3-001` | S3 Storage Public Exposure Modification | CRITICAL | Confirmed Exposure | T1530 |
+| `CS-CT-NET-001`| Security Group Ingress Opened to Internet | CRITICAL | Confirmed Exposure | T1562.007 |
+| `CS-CT-IAM-001`| High-Privilege Policy Attached | HIGH | Suspicious Activity | T1098 |
+| `CS-CT-IAM-002`| Suspicious Access Key Generated | MEDIUM / HIGH | Suspicious Activity | T1098.001 |
+| `CS-CT-SEQ-001`| High-Risk Sequence: IAM Policy Elevation Followed by Access Key Creation | CRITICAL | Confirmed Exposure | T1098 + T1078.004 |
+| `CS-CT-BASE-001`| Activity Outside Documented Baseline | MEDIUM / HIGH | Baseline Deviation | T1562 / T1078 |
+| `CS-CT-LOG-001`| CloudTrail Audit Logging Tampering / Defense Impairment | CRITICAL | Suspicious Activity | T1562.001 |
 
 ---
 

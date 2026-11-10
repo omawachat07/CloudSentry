@@ -22,11 +22,10 @@ ALL_DETECTION_RULES = [
     SuspiciousAccessKeyCreationRule(),
     PrivilegeEscalationThenPersistenceSequenceRule(),
     BaselineDeviationRule(),
-]
-
-EXTENDED_DETECTION_RULES = list(ALL_DETECTION_RULES) + [
     CloudTrailTamperingActivityRule(),
 ]
+
+EXTENDED_DETECTION_RULES = list(ALL_DETECTION_RULES)
 
 __all__ = [
     "DetectionRule",

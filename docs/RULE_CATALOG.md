@@ -124,6 +124,15 @@ This catalog documents all preventative (Terraform) and detective (CloudTrail) s
 * **Severity Rationale**: Allows non-admin identities to elevate themselves to administrator.
 * **Limitations**: Does not evaluate external permission boundaries.
 
+#### `CS-TF-IAM-005`: IAM Role Trust Policy Allows Unrestricted Assumption (*)
+* **Category**: IAM
+* **Severity**: `CRITICAL`
+* **Detection Logic**: IAM role `assume_role_policy` grants `sts:AssumeRole` to `Principal: "*"` or any AWS account without restrictive conditions.
+* **Required Fields**: `assume_role_policy` in `aws_iam_role`.
+* **Evidence Requirements**: Wildcard principal in assume role statement.
+* **Severity Rationale**: Allows arbitrary external AWS principals or anonymous callers to assume the role and inherit permissions.
+* **Limitations**: Statically evaluated from assume_role_policy document.
+
 ---
 
 ### Logging & Monitoring
@@ -167,3 +176,4 @@ This catalog documents all preventative (Terraform) and detective (CloudTrail) s
 | **`CS-CT-IAM-002`** | Suspicious Access Key Generated | `MEDIUM` / `HIGH` | `SUSPICIOUS_ACTIVITY` | T1098.001 | `CreateAccessKey` event; elevated to HIGH if created cross-user or by Root credentials. |
 | **`CS-CT-SEQ-001`** | Privilege Escalation Then Persistence Sequence | `CRITICAL` | `CONFIRMED_EXPOSURE` | T1098 + T1078.004 | Multi-event correlation: Policy elevation event followed by `CreateAccessKey` for the exact same principal within $\le 60$ minutes. |
 | **`CS-CT-BASE-001`** | Activity Outside Documented Baseline | `MEDIUM` / `HIGH` | `BASELINE_DEVIATION` | T1562 / T1078 | Audit event in an unapproved region, unauthorized principal, or sensitive defense impairment call (`StopLogging`, `DeleteTrail`). |
+| **`CS-CT-LOG-001`** | CloudTrail Audit Logging Tampering / Defense Impairment | `CRITICAL` | `SUSPICIOUS_ACTIVITY` | T1562.001 | `StopLogging`, `DeleteTrail`, `UpdateTrail`, or `DeleteFlowLogs` impairing audit log delivery. |

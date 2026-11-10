@@ -41,6 +41,8 @@ class DetectionRule(ABC):
         affected_resources: List[str],
         alert_type: Optional[AlertType] = None,
         severity: Optional[Severity] = None,
+        confidence: Optional[Confidence] = None,
+        limitations: Optional[str] = None,
     ) -> DetectionAlert:
         """Helper to create a DetectionAlert."""
         return DetectionAlert(
@@ -56,6 +58,6 @@ class DetectionRule(ABC):
             mitre_technique=self.mitre_technique,
             mitre_tactic=self.mitre_tactic,
             remediation=self.remediation,
-            confidence=self.confidence,
-            limitations=self.limitations,
+            confidence=confidence or self.confidence,
+            limitations=limitations or self.limitations,
         )

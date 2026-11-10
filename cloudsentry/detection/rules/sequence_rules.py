@@ -47,9 +47,16 @@ class PrivilegeEscalationThenPersistenceSequenceRule(DetectionRule):
 
     def evaluate(self, records: List[CloudTrailRecord]) -> List[DetectionAlert]:
         alerts = []
-        # Records are expected to be chronological
+        # Exclude records with missing or invalid timestamps from sequence correlation
+        valid_records = [
+            r for r in records if r.timestamp_valid and r.event_time is not None
+        ]
         sorted_records = sorted(
-            records, key=lambda r: (r.event_time, r.file_order_index)
+            valid_records,
+            key=lambda r: (
+                r.event_time,  # Safe: None filtered out above
+                r.file_order_index,
+            ),
         )
 
         elevation_events: List[CloudTrailRecord] = []
@@ -89,14 +96,23 @@ class PrivilegeEscalationThenPersistenceSequenceRule(DetectionRule):
                 # Check identity match strictly
                 if elev_user and key_user and elev_user.lower() == key_user.lower():
                     # Check chronological sequence and time window
+                    assert elev.event_time is not None
+                    assert key_ev.event_time is not None
                     time_diff = key_ev.event_time - elev.event_time
                     if timedelta(0) <= time_diff <= self.time_window:
                         minutes_elapsed = round(time_diff.total_seconds() / 60, 1)
+                        has_elev_caller = CloudTrailNormalizer.has_known_principal(elev)
+                        elev_caller = CloudTrailNormalizer.get_effective_principal(elev)
+                        elev_caller_desc = (
+                            f"Principal '{elev_caller}'"
+                            if has_elev_caller
+                            else f"Caller (Identity Type: '{CloudTrailNormalizer.get_identity_type(elev)}', identity details Unavailable)"
+                        )
                         alerts.append(
                             self.create_alert(
                                 title=f"Privilege Escalation & Persistence Sequence on User '{elev_user}'",
                                 explanation=(
-                                    f"Step 1: Principal '{CloudTrailNormalizer.get_effective_principal(elev)}' executed {elev.event_name} "
+                                    f"Step 1: {elev_caller_desc} executed {elev.event_name} "
                                     f"elevating permissions for '{elev_user}' at {elev.event_time.strftime('%Y-%m-%d %H:%M:%S UTC')}.\n"
                                     f"Step 2: Access key generated for '{elev_user}' {minutes_elapsed} minutes later "
                                     f"at {key_ev.event_time.strftime('%Y-%m-%d %H:%M:%S UTC')}.\n"

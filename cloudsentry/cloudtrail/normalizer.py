@@ -12,15 +12,24 @@ class CloudTrailNormalizer:
 
     @staticmethod
     def get_effective_principal(record: CloudTrailRecord) -> str:
-        """Returns the most specific human or machine identity identifier available."""
+        """Returns the most specific human or machine identity identifier available, or 'Unavailable'."""
         if record.user_name:
             return record.user_name
         if record.arn:
             return record.arn
         if record.principal_id:
             return record.principal_id
-        u_type = record.user_identity.get("type", "UnknownIdentity")
-        return f"Unknown:{u_type}"
+        return "Unavailable"
+
+    @staticmethod
+    def get_identity_type(record: CloudTrailRecord) -> str:
+        """Returns the user identity type if present in the event, or 'Unknown'."""
+        return str(record.user_identity.get("type", "Unknown"))
+
+    @staticmethod
+    def has_known_principal(record: CloudTrailRecord) -> bool:
+        """Returns True if a specific username, ARN, or principalId is available."""
+        return bool(record.user_name or record.arn or record.principal_id)
 
     @staticmethod
     def extract_affected_resource_names(record: CloudTrailRecord) -> List[str]:
