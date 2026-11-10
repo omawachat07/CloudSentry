@@ -17,7 +17,7 @@ def test_streamlit_app_renders_and_executes():
     assert "CloudSentry" in at.title[0].value
 
     # Verify metrics and tabs render
-    assert len(at.tabs) == 9
+    assert len(at.tabs) == 8
     expected_tab_labels = [
         "Overview",
         "Terraform Scanner",
@@ -26,7 +26,6 @@ def test_streamlit_app_renders_and_executes():
         "Baseline Analysis",
         "Remediation & Verification",
         "Scan History & Reports",
-        "Demo Lab",
         "About & Diagnostics",
     ]
     actual_labels = [t.label for t in at.tabs]

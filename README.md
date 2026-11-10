@@ -50,9 +50,9 @@ CloudSentry is **Project 04** in a larger nine-project cybersecurity portfolio. 
 
 ---
 
-## 🚀 9-Tab Technical Architecture & Navigation
+## 🚀 8-Tab Technical Architecture & Navigation
 
-The workbench is organized into 9 focused technical modules:
+The workbench is organized into 8 focused technical modules:
 
 | Tab | Module | Description & Engineering Focus |
 | :--- | :--- | :--- |
@@ -63,8 +63,7 @@ The workbench is organized into 9 focused technical modules:
 | **5** | **Baseline Analysis** | Configurable baseline profile tracking approved regions, authorized principals, and sensitive defense impairment APIs. |
 | **6** | **Remediation & Verification** | Independent verification engine that re-evaluates remediated configurations with identical rules, proving fixes with unified diffs. |
 | **7** | **Scan History & Reports** | Tamper-evident deliverables export (JSON, standalone HTML, CSV), SQLite scan history records, and clean technical finding triage. |
-| **8** | **Demo Lab** | Isolated synthetic scenario laboratory featuring `Operation Exposed Cloud` and `CS-CT-SEQ-001` multi-stage attack sequence visualizer. |
-| **9** | **About & Diagnostics** | Architecture explanation, technical interview talking points, local diagnostics, SQLite database metrics, and offline boundary verification. |
+| **8** | **About & Diagnostics** | Architecture explanation, technical interview talking points, local diagnostics, SQLite database metrics, and offline boundary verification. |
 
 ---
 
@@ -118,12 +117,13 @@ CloudSentry/
 │   ├── rules_catalog.py   # Central catalog indexing all 24 rules
 │   ├── db/                # SQLite workspace & finding lifecycle manager
 │   └── cli.py             # Full-featured terminal interface & demo runner
+├── samples/               # Offline sample test fixtures & manual testing protocol
 ├── scenarios/
 │   └── operation_exposed_cloud/  # Signature vulnerable & remediated fixtures
 ├── app/
-│   └── streamlit_app.py   # 9-tab interactive security workbench interface
-├── tests/                 # 103 automated pytest test cases (100% passing)
-├── docs/                  # Architecture, Threat Model, Rules, Testing, Interview Guide
+│   └── streamlit_app.py   # 8-tab interactive security workbench interface
+├── tests/                 # 109 automated pytest test cases (100% passing)
+├── docs/                  # Architecture, Rules, Sample Assessment Guide, Threat Model
 ├── pyproject.toml
 └── requirements.txt
 ```

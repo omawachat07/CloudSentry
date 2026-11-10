@@ -1,0 +1,20 @@
+{
+  "profile_name": "Production Corporate Security Baseline v1.0",
+  "allowed_regions": [
+    "us-east-1"
+  ],
+  "allowed_principals": [
+    "admin-auditor"
+  ],
+  "allowed_roles": [
+    "arn:aws:iam::123456789012:role/DeployPipelineRole"
+  ],
+  "sensitive_unapproved_actions": [
+    "StopLogging",
+    "DeleteTrail",
+    "DeleteBucketPolicy",
+    "DeleteFlowLogs",
+    "UpdateTrail"
+  ],
+  "max_sequence_window_minutes": 60
+}

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+from datetime import datetime, timezone
 import json
 from pathlib import Path
 import sqlite3
@@ -491,14 +492,32 @@ active_ws = db.get_workspace(st.session_state.active_workspace_id) or workspaces
 st.session_state.active_workspace_id = active_ws["id"]
 
 # -----------------------------------------------------------------------------
-# Default Scenarios Configuration
+# Samples & Fixtures Configuration (Optional Testing Data)
 # -----------------------------------------------------------------------------
 BASE_DIR = Path(__file__).resolve().parent.parent
+SAMPLES_DIR = BASE_DIR / "samples" / "manual" / "operation_exposed_cloud"
 SCENARIOS_DIR = BASE_DIR / "scenarios" / "operation_exposed_cloud"
-DEFAULT_VULN_TF = SCENARIOS_DIR / "scenario_vulnerable.tf"
-DEFAULT_REM_TF = SCENARIOS_DIR / "scenario_remediated.tf"
-DEFAULT_CT = SCENARIOS_DIR / "cloudtrail_events.json"
-DEFAULT_BASELINE = SCENARIOS_DIR / "baseline_profile.json"
+
+DEFAULT_VULN_TF = (
+    SAMPLES_DIR / "vulnerable.tf"
+    if (SAMPLES_DIR / "vulnerable.tf").exists()
+    else SCENARIOS_DIR / "scenario_vulnerable.tf"
+)
+DEFAULT_REM_TF = (
+    SAMPLES_DIR / "remediated.tf"
+    if (SAMPLES_DIR / "remediated.tf").exists()
+    else SCENARIOS_DIR / "scenario_remediated.tf"
+)
+DEFAULT_CT = (
+    SAMPLES_DIR / "cloudtrail_events.json"
+    if (SAMPLES_DIR / "cloudtrail_events.json").exists()
+    else SCENARIOS_DIR / "cloudtrail_events.json"
+)
+DEFAULT_BASELINE = (
+    SAMPLES_DIR / "baseline_profile.json"
+    if (SAMPLES_DIR / "baseline_profile.json").exists()
+    else SCENARIOS_DIR / "baseline_profile.json"
+)
 
 # Initialize Session State
 if "tf_findings" not in st.session_state:
@@ -512,25 +531,71 @@ if "baseline_deviations" not in st.session_state:
 if "verifications" not in st.session_state:
     st.session_state.verifications = []
 if "is_synthetic_demo" not in st.session_state:
-    st.session_state.is_synthetic_demo = True
+    st.session_state.is_synthetic_demo = False
 if "vuln_content" not in st.session_state:
+    st.session_state.vuln_content = ""
+if "rem_content" not in st.session_state:
+    st.session_state.rem_content = ""
+if "ct_content" not in st.session_state:
+    st.session_state.ct_content = ""
+if "baseline_content" not in st.session_state:
+    st.session_state.baseline_content = ""
+if "assessment_source" not in st.session_state:
+    st.session_state.assessment_source = None
+if "assessment_timestamp" not in st.session_state:
+    st.session_state.assessment_timestamp = None
+if "pipeline_error" not in st.session_state:
+    st.session_state.pipeline_error = None
+if "diff_str" not in st.session_state:
+    st.session_state.diff_str = ""
+if "last_uploaded_tf_name" not in st.session_state:
+    st.session_state.last_uploaded_tf_name = None
+if "last_uploaded_ct_name" not in st.session_state:
+    st.session_state.last_uploaded_ct_name = None
+
+
+def reset_to_blank() -> None:
+    """Resets workbench session state to a clean, empty assessment."""
+    st.session_state.is_synthetic_demo = False
+    st.session_state.vuln_content = ""
+    st.session_state.rem_content = ""
+    st.session_state.ct_content = ""
+    st.session_state.baseline_content = ""
+    st.session_state.tf_findings = []
+    st.session_state.ct_records = []
+    st.session_state.ct_alerts = []
+    st.session_state.baseline_deviations = []
+    st.session_state.verifications = []
+    st.session_state.diff_str = ""
+    st.session_state.assessment_source = None
+    st.session_state.assessment_timestamp = None
+    st.session_state.pipeline_error = None
+    st.session_state.last_uploaded_tf_name = None
+    st.session_state.last_uploaded_ct_name = None
+
+
+def load_sample_scenario() -> None:
+    """Loads the optional offline sample test fixture for verification."""
+    st.session_state.is_synthetic_demo = True
     st.session_state.vuln_content = (
         DEFAULT_VULN_TF.read_text(encoding="utf-8") if DEFAULT_VULN_TF.is_file() else ""
     )
-if "rem_content" not in st.session_state:
     st.session_state.rem_content = (
         DEFAULT_REM_TF.read_text(encoding="utf-8") if DEFAULT_REM_TF.is_file() else ""
     )
-if "ct_content" not in st.session_state:
     st.session_state.ct_content = (
         DEFAULT_CT.read_text(encoding="utf-8") if DEFAULT_CT.is_file() else ""
     )
-if "baseline_content" not in st.session_state:
     st.session_state.baseline_content = (
         DEFAULT_BASELINE.read_text(encoding="utf-8")
         if DEFAULT_BASELINE.is_file()
         else ""
     )
+    st.session_state.assessment_source = "Sample Fixture: Operation Exposed Cloud"
+    st.session_state.assessment_timestamp = datetime.now(timezone.utc).strftime(
+        "%Y-%m-%d %H:%M:%S UTC"
+    )
+    run_full_pipeline()
 
 
 def run_full_pipeline() -> None:
@@ -539,9 +604,9 @@ def run_full_pipeline() -> None:
     if st.session_state.vuln_content:
         st.session_state.tf_findings = tf_engine.analyze_content(
             st.session_state.vuln_content,
-            source_file="scenario_vulnerable.tf"
+            source_file="vulnerable.tf"
             if st.session_state.is_synthetic_demo
-            else "user_uploaded.tf",
+            else (st.session_state.assessment_source or "user_uploaded.tf"),
         )
     else:
         st.session_state.tf_findings = []
@@ -549,9 +614,8 @@ def run_full_pipeline() -> None:
     ct_parser = CloudTrailParser()
     if st.session_state.ct_content:
         try:
-            st.session_state.ct_records = ct_parser.parse_string(
-                st.session_state.ct_content
-            )
+            records = ct_parser.parse_string(st.session_state.ct_content)
+            st.session_state.ct_records = ct_parser.sort_chronologically(records)
             st.session_state.pipeline_error = None
         except Exception as e:
             st.session_state.ct_records = []
@@ -560,7 +624,11 @@ def run_full_pipeline() -> None:
         st.session_state.ct_records = []
 
     det_engine = DetectionEngine()
-    st.session_state.ct_alerts = det_engine.analyze(st.session_state.ct_records)
+    st.session_state.ct_alerts = (
+        det_engine.analyze(st.session_state.ct_records)
+        if st.session_state.ct_records
+        else []
+    )
 
     try:
         if st.session_state.baseline_content and st.session_state.ct_records:
@@ -593,18 +661,28 @@ def run_full_pipeline() -> None:
         st.session_state.verifications = []
         st.session_state.diff_str = ""
 
+    if not st.session_state.assessment_timestamp:
+        st.session_state.assessment_timestamp = datetime.now(timezone.utc).strftime(
+            "%Y-%m-%d %H:%M:%S UTC"
+        )
+
     # Persist scan to SQLite database
     if st.session_state.tf_findings or st.session_state.ct_records:
         try:
+            scan_type = (
+                "CORRELATED"
+                if (st.session_state.tf_findings and st.session_state.ct_records)
+                else ("TERRAFORM" if st.session_state.tf_findings else "CLOUDTRAIL")
+            )
             scan_id = db.record_scan(
                 workspace_id=st.session_state.active_workspace_id,
-                scan_type="CORRELATED",
-                input_source="DEMO_SCENARIO"
+                scan_type=scan_type,
+                input_source="SAMPLE_FIXTURE"
                 if st.session_state.is_synthetic_demo
                 else "USER_UPLOAD",
-                uploaded_filenames=["vulnerable.tf", "cloudtrail_events.json"]
-                if st.session_state.is_synthetic_demo
-                else ["custom_assessment.tf", "custom_cloudtrail.json"],
+                uploaded_filenames=[
+                    st.session_state.assessment_source or "user_assessment"
+                ],
                 processed_count=len(st.session_state.ct_records)
                 + (1 if st.session_state.vuln_content else 0),
                 ruleset_version="2.0.0",
@@ -716,35 +794,33 @@ with st.sidebar:
                 except Exception as e:
                     st.error(f"Error: {e}")
 
-    st.markdown("---")
-    st.markdown("### Assessment Scenarios")
-    if st.button(
-        "Load 'Operation Exposed Cloud'", use_container_width=True, type="primary"
-    ):
-        st.session_state.is_synthetic_demo = True
-        st.session_state.vuln_content = DEFAULT_VULN_TF.read_text(encoding="utf-8")
-        st.session_state.rem_content = DEFAULT_REM_TF.read_text(encoding="utf-8")
-        st.session_state.ct_content = DEFAULT_CT.read_text(encoding="utf-8")
-        st.session_state.baseline_content = DEFAULT_BASELINE.read_text(encoding="utf-8")
-        run_full_pipeline()
-        st.success("Loaded & Analyzed Operation Exposed Cloud!")
-        st.rerun()
+    # Active Assessment Status & Reset
+    if st.session_state.tf_findings or st.session_state.ct_records:
+        st.markdown("---")
+        st.markdown("### Active Assessment")
+        st.caption(
+            f"Source: **{st.session_state.assessment_source or 'Custom Upload'}**"
+        )
+        if st.button("Clear Active Assessment", use_container_width=True):
+            reset_to_blank()
+            st.info("Cleared active assessment.")
+            st.rerun()
 
-    if st.button("Clear to Blank Assessment", use_container_width=True):
-        st.session_state.is_synthetic_demo = False
-        st.session_state.vuln_content = ""
-        st.session_state.rem_content = ""
-        st.session_state.ct_content = ""
-        st.session_state.baseline_content = ""
-        st.session_state.tf_findings = []
-        st.session_state.ct_records = []
-        st.session_state.ct_alerts = []
-        st.session_state.baseline_deviations = []
-        st.session_state.verifications = []
-        st.session_state.diff_str = ""
-        st.session_state.pipeline_error = None
-        st.info("Cleared workbench for custom assessment.")
-        st.rerun()
+    # Optional Sample Testing Expander
+    st.markdown("---")
+    with st.expander("📁 Sample Files for Testing (Optional)", expanded=False):
+        st.markdown(
+            """
+            <div style="font-size: 11px; color: var(--cs-text-muted); margin-bottom: 8px;">
+                Load offline test fixtures from <code>samples/manual/operation_exposed_cloud/</code> to verify scanner and detection rules.
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        if st.button("Load 'Operation Exposed Cloud'", use_container_width=True):
+            load_sample_scenario()
+            st.success("Loaded & Analyzed Operation Exposed Cloud!")
+            st.rerun()
 
     # Dynamic Rule Count Reconciliation
     rule_catalog = RuleCatalog()
@@ -765,10 +841,6 @@ with st.sidebar:
     )
     st.caption("Deterministic local analysis. No credentials requested or stored.")
 
-
-# Automatic initial pipeline run if empty
-if not st.session_state.tf_findings and not st.session_state.get("pipeline_error"):
-    run_full_pipeline()
 
 # Display any pipeline error
 if st.session_state.get("pipeline_error"):
@@ -821,7 +893,6 @@ tabs = st.tabs(
         "Baseline Analysis",
         "Remediation & Verification",
         "Scan History & Reports",
-        "Demo Lab",
         "About & Diagnostics",
     ]
 )
@@ -853,171 +924,284 @@ def format_severity_badge(severity_val: str) -> str:
 # TAB 1: EXECUTIVE OVERVIEW
 # =============================================================================
 with tabs[0]:
-    if st.session_state.is_synthetic_demo:
-        demo_badge = '<span class="tech-tag" style="background: var(--cs-med-bg); color: var(--cs-med-text); border: 1px solid var(--cs-med-border); font-weight: 600;">SYNTHETIC DEMONSTRATION DATA</span>'
-        scenario_subtitle = f"Workspace: <b>{active_ws.get('name')}</b> ({active_ws.get('environment')}) &bull; Simulated multi-stage cloud compromise scenario: <b>Operation Exposed Cloud</b>."
-        scenario_tags = f"""
-            <span class="tech-tag">Scenario: Operation Exposed Cloud</span>
-            <span class="tech-tag">Target: AWS S3, Security Groups, IAM, CloudTrail</span>
-            <span class="tech-tag">Rule Catalog: {total_preventative} Prev / {total_detective} Det ({total_rules} Total)</span>
-            <span class="tech-tag">Scenario Scan: 15 Prev / 6 Det</span>
-            <span class="tech-tag">Scan ID: {st.session_state.get("last_scan_id", "Initial")}</span>
-        """
+    has_assessment = bool(st.session_state.tf_findings or st.session_state.ct_records)
+
+    if not has_assessment:
+        st.markdown(
+            f"""
+            <div class="workbench-panel" style="margin-bottom: 16px;">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px;">
+                    <div>
+                        <div class="panel-title">Cloud Security Assessment & Investigation Workbench</div>
+                        <div class="panel-subtitle">
+                            Workspace: <b>{active_ws.get("name")}</b> ({active_ws.get("environment")}) &bull; Ready for infrastructure security assessment and CloudTrail audit investigation.
+                        </div>
+                    </div>
+                    <span class="tech-tag" style="background: var(--cs-surface-raised); color: var(--cs-accent); border: 1px solid var(--cs-border); font-weight: 600;">READY &bull; AWAITING INPUT</span>
+                </div>
+                <div style="margin-top: 12px; font-size: 13px; color: var(--cs-text); line-height: 1.6;">
+                    CloudSentry operates as an offline, local-first assessment tool. Upload authorized Terraform configurations or exported AWS CloudTrail audit logs in the tabs above to evaluate cloud security posture without sending data over the network.
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+        # Three Primary Technical Workflow Cards
+        col_card1, col_card2, col_card3 = st.columns(3, gap="medium")
+        with col_card1:
+            st.markdown(
+                f"""
+                <div class="workbench-panel" style="height: 100%; border: 1px solid var(--cs-border-soft);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                        <span class="status-badge status-crit">PREVENTATIVE IAC</span>
+                        <span class="tech-tag">{total_preventative} Rules</span>
+                    </div>
+                    <div style="font-weight: 700; font-size: 15px; color: var(--cs-text-strong); margin-bottom: 6px;">
+                        Terraform Security Scan
+                    </div>
+                    <p style="font-size: 12px; color: var(--cs-text-secondary); line-height: 1.5; margin-bottom: 12px;">
+                        Scan <code>.tf</code>, <code>.tf.json</code>, or <code>.zip</code> archives. Evaluates AST for public S3 buckets, unrestricted 0.0.0.0/0 ingress, wildcard IAM policies, and unencrypted EBS volumes.
+                    </p>
+                    <div style="font-size: 11px; color: var(--cs-accent); font-weight: 600;">
+                        &rarr; Navigate to <b>Terraform Scanner</b> tab
+                    </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
+        with col_card2:
+            st.markdown(
+                f"""
+                <div class="workbench-panel" style="height: 100%; border: 1px solid var(--cs-border-soft);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                        <span class="status-badge status-high">DETECTIVE AUDIT</span>
+                        <span class="tech-tag">{total_detective} Rules</span>
+                    </div>
+                    <div style="font-weight: 700; font-size: 15px; color: var(--cs-text-strong); margin-bottom: 6px;">
+                        CloudTrail Investigation
+                    </div>
+                    <p style="font-size: 12px; color: var(--cs-text-secondary); line-height: 1.5; margin-bottom: 12px;">
+                        Ingest exported <code>.json</code> or <code>.jsonl</code> audit streams. Normalizes UTC timestamps and correlates multi-stage attack paths (e.g. privilege escalation followed by access key creation).
+                    </p>
+                    <div style="font-size: 11px; color: var(--cs-accent); font-weight: 600;">
+                        &rarr; Navigate to <b>CloudTrail Investigator</b> tab
+                    </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
+        with col_card3:
+            st.markdown(
+                """
+                <div class="workbench-panel" style="height: 100%; border: 1px solid var(--cs-border-soft);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                        <span class="status-badge status-fixed">EVIDENCE & TRIAGE</span>
+                        <span class="tech-tag">SQLite DB</span>
+                    </div>
+                    <div style="font-weight: 700; font-size: 15px; color: var(--cs-text-strong); margin-bottom: 6px;">
+                        Scan History & Reports
+                    </div>
+                    <p style="font-size: 12px; color: var(--cs-text-secondary); line-height: 1.5; margin-bottom: 12px;">
+                        Review persistent workspace scan history, triage findings with custom notes and risk justifications, and export signed HTML, JSON, and CSV deliverables.
+                    </p>
+                    <div style="font-size: 11px; color: var(--cs-accent); font-weight: 600;">
+                        &rarr; Navigate to <b>Scan History & Reports</b> tab
+                    </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
+        # Recent Workspace Scans
+        st.markdown("---")
+        st.markdown("### Workspace Assessment Activity")
+        recent_scans = db.list_scans(workspace_id=st.session_state.active_workspace_id)
+        if recent_scans:
+            st.caption(
+                f"Historical assessments recorded for workspace **{active_ws.get('name')}**:"
+            )
+            scan_table_data = [
+                {
+                    "Scan ID": s["id"],
+                    "Timestamp (UTC)": s["created_at"][:19],
+                    "Type": s["scan_type"],
+                    "Source": s.get("input_source", "UPLOAD"),
+                    "Items Processed": s.get("processed_count", 0),
+                    "Findings Found": s.get("findings_count", 0),
+                    "Status": s.get("status", "COMPLETED"),
+                }
+                for s in recent_scans[:5]
+            ]
+            st.dataframe(scan_table_data, use_container_width=True)
+        else:
+            st.info(
+                "No prior assessments recorded in this workspace. Ingest infrastructure code or audit logs in the tabs above to begin."
+            )
     else:
-        demo_badge = '<span class="tech-tag" style="background: var(--cs-fixed-bg); color: var(--cs-fixed-text); border: 1px solid var(--cs-fixed-border); font-weight: 600;">USER UPLOADED ASSESSMENT</span>'
-        scenario_subtitle = f"Workspace: <b>{active_ws.get('name')}</b> ({active_ws.get('environment')}) &bull; Active local assessment of custom Terraform IaC configurations and CloudTrail audit logs."
-        scenario_tags = f"""
-            <span class="tech-tag">Mode: Custom User Assessment</span>
-            <span class="tech-tag">Rule Catalog: {total_preventative} Prev / {total_detective} Det ({total_rules} Total)</span>
-            <span class="tech-tag">Scan ID: {st.session_state.get("last_scan_id", "Initial")}</span>
-        """
+        # Active assessment loaded: display metrics, source metadata, and findings grid
+        is_synthetic = st.session_state.is_synthetic_demo
+        badge_html = (
+            '<span class="tech-tag" style="background: var(--cs-med-bg); color: var(--cs-med-text); border: 1px solid var(--cs-med-border); font-weight: 600;">OFFLINE SAMPLE FIXTURE (TESTING ONLY)</span>'
+            if is_synthetic
+            else '<span class="tech-tag" style="background: var(--cs-fixed-bg); color: var(--cs-fixed-text); border: 1px solid var(--cs-fixed-border); font-weight: 600;">LOCAL USER ASSESSMENT</span>'
+        )
+        src_name = st.session_state.assessment_source or (
+            "Operation Exposed Cloud (Sample)" if is_synthetic else "User Upload"
+        )
+        timestamp_str = st.session_state.assessment_timestamp or "Active Session"
 
-    st.markdown(
-        f"""
-        <div class="workbench-panel" style="margin-bottom: 16px;">
-            <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px;">
-                <div>
-                    <div class="panel-title">Cloud Infrastructure Security Posture & Investigation</div>
-                    <div class="panel-subtitle">
-                        {scenario_subtitle}
-                    </div>
-                </div>
-                {demo_badge}
-            </div>
-            <div style="margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap;">
-                {scenario_tags}
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-    # Technical Summary Metric Strip
-    crit_count = sum(
-        1 for f in st.session_state.tf_findings if f.severity.value == "CRITICAL"
-    )
-    high_count = sum(
-        1 for f in st.session_state.tf_findings if f.severity.value == "HIGH"
-    )
-    total_events = len(st.session_state.ct_records)
-    total_alerts = len(st.session_state.ct_alerts)
-    fixed_count = sum(
-        1
-        for v in st.session_state.verifications
-        if v.remediation_status.value in ("FIXED", "FIXED_VERIFIED")
-    )
-    total_verifs = len(st.session_state.verifications)
-    total_tf = len(st.session_state.tf_findings)
-
-    st.markdown(
-        f"""
-        <div class="metric-strip">
-            <div class="metric-cell">
-                <div class="metric-num" style="color: var(--cs-crit-text);">{crit_count}</div>
-                <div class="metric-label">Critical Weaknesses</div>
-                <div class="metric-detail">{crit_count} of {total_tf} total findings</div>
-            </div>
-            <div class="metric-cell">
-                <div class="metric-num" style="color: var(--cs-high-text);">{high_count}</div>
-                <div class="metric-label">High Severity Risks</div>
-                <div class="metric-detail">{high_count} of {total_tf} total findings</div>
-            </div>
-            <div class="metric-cell">
-                <div class="metric-num" style="color: var(--cs-text-strong);">{total_events}</div>
-                <div class="metric-label">CloudTrail Events</div>
-                <div class="metric-detail">Normalized UTC records</div>
-            </div>
-            <div class="metric-cell">
-                <div class="metric-num" style="color: var(--cs-accent);">{total_alerts}</div>
-                <div class="metric-label">Active Detections</div>
-                <div class="metric-detail">{total_alerts} suspicious indicators</div>
-            </div>
-            <div class="metric-cell">
-                <div class="metric-num" style="color: var(--cs-fixed-text);">{fixed_count}/{total_verifs if total_verifs else 0}</div>
-                <div class="metric-label">Verified Remediations</div>
-                <div class="metric-detail">100% same-rule verification</div>
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-    # Posture vs Runtime Grid
-    grid_col1, grid_col2 = st.columns([1, 1], gap="medium")
-
-    with grid_col1:
         st.markdown(
-            """
-            <div class="workbench-panel">
-                <div class="panel-header">
-                    <div style="display: flex; justify-content: space-between; align-items: center;">
-                        <span class="panel-title" style="font-size: 16px;">Preventative Posture (Terraform AST)</span>
-                        <span class="tech-tag">Static Evaluation</span>
+            f"""
+            <div class="workbench-panel" style="margin-bottom: 16px;">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px;">
+                    <div>
+                        <div class="panel-title">Cloud Infrastructure Security Posture & Investigation</div>
+                        <div class="panel-subtitle">
+                            Workspace: <b>{active_ws.get("name")}</b> ({active_ws.get("environment")}) &bull; Data Source: <b>{src_name}</b> &bull; Assessed: <b>{timestamp_str}</b>
+                        </div>
                     </div>
-                    <div class="panel-subtitle">Pre-deployment misconfigurations identified in configuration syntax.</div>
+                    {badge_html}
                 </div>
+                <div style="margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap;">
+                    <span class="tech-tag">Source: {src_name}</span>
+                    <span class="tech-tag">Timestamp: {timestamp_str}</span>
+                    <span class="tech-tag">Rule Catalog: {total_preventative} Prev / {total_detective} Det ({total_rules} Total)</span>
+                    <span class="tech-tag">Scan ID: {st.session_state.get("last_scan_id", "Initial")}</span>
+                </div>
+            </div>
             """,
             unsafe_allow_html=True,
         )
 
-        if st.session_state.tf_findings:
-            for f in st.session_state.tf_findings[:4]:
-                badge = format_severity_badge(f.severity.value)
-                st.markdown(
-                    f"""
-                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; background: var(--cs-surface-raised); border: 1px solid var(--cs-border-soft); border-radius: var(--cs-radius-sm); margin-bottom: 8px;">
-                        <div>
-                            <div style="font-weight: 600; font-size: 13px; color: var(--cs-text-strong);">{f.rule_name}</div>
-                            <div style="font-size: 11px; color: var(--cs-text-muted); font-family: 'SFMono-Regular', Menlo, Consolas, monospace;">{f.affected_resource}</div>
-                        </div>
-                        {badge}
-                    </div>
-                    """,
-                    unsafe_allow_html=True,
-                )
-        else:
-            st.info(
-                "No Terraform findings loaded. Upload a configuration in the Terraform Scanner tab."
-            )
+        # Technical Summary Metric Strip
+        crit_count = sum(
+            1 for f in st.session_state.tf_findings if f.severity.value == "CRITICAL"
+        )
+        high_count = sum(
+            1 for f in st.session_state.tf_findings if f.severity.value == "HIGH"
+        )
+        total_events = len(st.session_state.ct_records)
+        total_alerts = len(st.session_state.ct_alerts)
+        fixed_count = sum(
+            1
+            for v in st.session_state.verifications
+            if v.remediation_status.value in ("FIXED", "FIXED_VERIFIED")
+        )
+        total_verifs = len(st.session_state.verifications)
+        total_tf = len(st.session_state.tf_findings)
 
-        st.markdown("</div>", unsafe_allow_html=True)
-
-    with grid_col2:
         st.markdown(
-            """
-            <div class="workbench-panel">
-                <div class="panel-header">
-                    <div style="display: flex; justify-content: space-between; align-items: center;">
-                        <span class="panel-title" style="font-size: 16px;">Detective Runtime (CloudTrail)</span>
-                        <span class="tech-tag">Audit Stream</span>
-                    </div>
-                    <div class="panel-subtitle">Behavioral deviations and multi-event attack sequence correlations.</div>
+            f"""
+            <div class="metric-strip">
+                <div class="metric-cell">
+                    <div class="metric-num" style="color: var(--cs-crit-text);">{crit_count}</div>
+                    <div class="metric-label">Critical Weaknesses</div>
+                    <div class="metric-detail">{crit_count} of {total_tf} total findings</div>
                 </div>
+                <div class="metric-cell">
+                    <div class="metric-num" style="color: var(--cs-high-text);">{high_count}</div>
+                    <div class="metric-label">High Severity Risks</div>
+                    <div class="metric-detail">{high_count} of {total_tf} total findings</div>
+                </div>
+                <div class="metric-cell">
+                    <div class="metric-num" style="color: var(--cs-text-strong);">{total_events}</div>
+                    <div class="metric-label">CloudTrail Events</div>
+                    <div class="metric-detail">Normalized UTC records</div>
+                </div>
+                <div class="metric-cell">
+                    <div class="metric-num" style="color: var(--cs-accent);">{total_alerts}</div>
+                    <div class="metric-label">Active Detections</div>
+                    <div class="metric-detail">{total_alerts} suspicious indicators</div>
+                </div>
+                <div class="metric-cell">
+                    <div class="metric-num" style="color: var(--cs-fixed-text);">{fixed_count}/{total_verifs if total_verifs else 0}</div>
+                    <div class="metric-label">Verified Remediations</div>
+                    <div class="metric-detail">100% same-rule verification</div>
+                </div>
+            </div>
             """,
             unsafe_allow_html=True,
         )
 
-        if st.session_state.ct_alerts:
-            for a in st.session_state.ct_alerts[:4]:
-                badge = format_severity_badge(a.severity.value)
-                st.markdown(
-                    f"""
-                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; background: var(--cs-surface-raised); border: 1px solid var(--cs-border-soft); border-radius: var(--cs-radius-sm); margin-bottom: 8px;">
-                        <div>
-                            <div style="font-weight: 600; font-size: 13px; color: var(--cs-text-strong);">{a.title}</div>
-                            <div style="font-size: 11px; color: var(--cs-text-muted); font-family: 'SFMono-Regular', Menlo, Consolas, monospace;">Rule: {a.rule_id} &bull; Supporting Events: {len(a.supporting_event_ids)}</div>
+        # Posture vs Runtime Grid
+        grid_col1, grid_col2 = st.columns([1, 1], gap="medium")
+
+        with grid_col1:
+            st.markdown(
+                """
+                <div class="workbench-panel">
+                    <div class="panel-header">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <span class="panel-title" style="font-size: 16px;">Preventative Posture (Terraform AST)</span>
+                            <span class="tech-tag">Static Evaluation</span>
                         </div>
-                        {badge}
+                        <div class="panel-subtitle">Pre-deployment misconfigurations identified in configuration syntax.</div>
                     </div>
-                    """,
-                    unsafe_allow_html=True,
-                )
-        else:
-            st.info(
-                "No CloudTrail detections active. Upload an audit log in the CloudTrail Investigator tab."
+                """,
+                unsafe_allow_html=True,
             )
 
-        st.markdown("</div>", unsafe_allow_html=True)
+            if st.session_state.tf_findings:
+                for f in st.session_state.tf_findings[:4]:
+                    badge = format_severity_badge(f.severity.value)
+                    st.markdown(
+                        f"""
+                        <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; background: var(--cs-surface-raised); border: 1px solid var(--cs-border-soft); border-radius: var(--cs-radius-sm); margin-bottom: 8px;">
+                            <div>
+                                <div style="font-weight: 600; font-size: 13px; color: var(--cs-text-strong);">{f.rule_name}</div>
+                                <div style="font-size: 11px; color: var(--cs-text-muted); font-family: 'SFMono-Regular', Menlo, Consolas, monospace;">{f.affected_resource}</div>
+                            </div>
+                            {badge}
+                        </div>
+                        """,
+                        unsafe_allow_html=True,
+                    )
+            else:
+                st.info(
+                    "No Terraform findings in active assessment. Upload a configuration in the Terraform Scanner tab."
+                )
+
+            st.markdown("</div>", unsafe_allow_html=True)
+
+        with grid_col2:
+            st.markdown(
+                """
+                <div class="workbench-panel">
+                    <div class="panel-header">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <span class="panel-title" style="font-size: 16px;">Detective Runtime (CloudTrail)</span>
+                            <span class="tech-tag">Audit Stream</span>
+                        </div>
+                        <div class="panel-subtitle">Behavioral deviations and multi-event attack sequence correlations.</div>
+                    </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
+            if st.session_state.ct_alerts:
+                for a in st.session_state.ct_alerts[:4]:
+                    badge = format_severity_badge(a.severity.value)
+                    st.markdown(
+                        f"""
+                        <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; background: var(--cs-surface-raised); border: 1px solid var(--cs-border-soft); border-radius: var(--cs-radius-sm); margin-bottom: 8px;">
+                            <div>
+                                <div style="font-weight: 600; font-size: 13px; color: var(--cs-text-strong);">{a.title}</div>
+                                <div style="font-size: 11px; color: var(--cs-text-muted); font-family: 'SFMono-Regular', Menlo, Consolas, monospace;">Rule: {a.rule_id} &bull; Supporting Events: {len(a.supporting_event_ids)}</div>
+                            </div>
+                            {badge}
+                        </div>
+                        """,
+                        unsafe_allow_html=True,
+                    )
+            else:
+                st.info(
+                    "No CloudTrail detections in active assessment. Upload an audit log in the CloudTrail Investigator tab."
+                )
+
+            st.markdown("</div>", unsafe_allow_html=True)
 
 
 # =============================================================================
@@ -1029,48 +1213,103 @@ with tabs[1]:
         <div class="panel-header">
             <div class="panel-title">Terraform Configuration Security Scanner</div>
             <div class="panel-subtitle">
-                Abstract Syntax Tree inspection supporting <code>.tf</code>, <code>.tf.json</code>, and safe <code>.zip</code> project archives.
+                Abstract Syntax Tree (AST) inspection supporting <code>.tf</code>, <code>.tf.json</code>, and safe <code>.zip</code> project archives. Evaluates 17 preventative rules offline.
             </div>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    with st.expander(
-        "Upload Custom Terraform Files / Archives (.tf, .json, .zip)", expanded=False
-    ):
-        uploaded_tf = st.file_uploader(
-            "Upload custom Terraform configuration (.tf, .tf.json, or .zip archive)",
-            type=["tf", "json", "zip"],
-            key="tf_uploader",
-        )
-        if uploaded_tf:
-            fname = uploaded_tf.name
+    # Prominent Upload Box
+    st.markdown(
+        """
+        <div class="workbench-panel" style="padding: 16px 20px; margin-bottom: 16px;">
+            <div style="font-weight: 700; font-size: 15px; color: var(--cs-text-strong); margin-bottom: 4px;">
+                Upload Terraform Infrastructure Code or Project Archive
+            </div>
+            <div style="font-size: 12px; color: var(--cs-text-secondary); line-height: 1.5; margin-bottom: 12px;">
+                Upload an authorized Terraform configuration file (<code>.tf</code>, <code>.tf.json</code>) or a complete project archive (<code>.zip</code>). All files are parsed locally in an isolated memory buffer with zero network transmission.
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    uploaded_tf = st.file_uploader(
+        "Upload Terraform configuration or project archive (.tf, .tf.json, .zip)",
+        type=["tf", "json", "zip"],
+        key="tf_uploader",
+    )
+    if uploaded_tf:
+        fname = uploaded_tf.name
+        if st.session_state.get("last_uploaded_tf_name") != fname:
+            import tempfile
+
+            tf_engine = TerraformEngine()
             if fname.endswith(".zip"):
                 try:
-                    import tempfile
-
                     with tempfile.TemporaryDirectory(
                         prefix="cloudsentry_ui_zip_"
                     ) as td:
                         extracted = safe_extract_zip(uploaded_tf.getvalue(), td)
-                        tf_engine = TerraformEngine()
                         parsed = tf_engine.parser.parse_directory(td)
-                        st.session_state.tf_findings = tf_engine.analyze_parsed_files(
-                            parsed
+                        findings = tf_engine.analyze_parsed_files(parsed)
+                        st.session_state.tf_findings = findings
+                        st.session_state.vuln_content = ""
+                        st.session_state.assessment_source = (
+                            f"Archive: {fname} ({len(extracted)} files)"
                         )
+                        st.session_state.assessment_timestamp = datetime.now(
+                            timezone.utc
+                        ).strftime("%Y-%m-%d %H:%M:%S UTC")
                         st.session_state.is_synthetic_demo = False
+                        st.session_state.last_uploaded_tf_name = fname
+
+                        scan_id = db.record_scan(
+                            workspace_id=st.session_state.active_workspace_id,
+                            scan_type="TERRAFORM",
+                            input_source="USER_UPLOAD",
+                            uploaded_filenames=[fname],
+                            processed_count=len(extracted),
+                            ruleset_version="2.0.0",
+                            findings=[f.model_dump() for f in findings],
+                            status="COMPLETED",
+                        )
+                        st.session_state.last_scan_id = scan_id
                         st.success(
-                            f"Extracted and scanned {len(extracted)} files from {fname} ({len(st.session_state.tf_findings)} findings)!"
+                            f"Extracted and scanned {len(extracted)} files from {fname} ({len(findings)} findings)!"
                         )
                 except Exception as e:
                     st.error(f"Archive extraction failed: {e}")
             else:
-                st.session_state.vuln_content = uploaded_tf.getvalue().decode("utf-8")
-                st.session_state.is_synthetic_demo = False
-                if st.button("Re-scan Uploaded Terraform", type="primary"):
-                    run_full_pipeline()
-                    st.rerun()
+                try:
+                    content = uploaded_tf.getvalue().decode("utf-8")
+                    findings = tf_engine.analyze_content(content, source_file=fname)
+                    st.session_state.vuln_content = content
+                    st.session_state.tf_findings = findings
+                    st.session_state.assessment_source = f"Terraform: {fname}"
+                    st.session_state.assessment_timestamp = datetime.now(
+                        timezone.utc
+                    ).strftime("%Y-%m-%d %H:%M:%S UTC")
+                    st.session_state.is_synthetic_demo = False
+                    st.session_state.last_uploaded_tf_name = fname
+
+                    scan_id = db.record_scan(
+                        workspace_id=st.session_state.active_workspace_id,
+                        scan_type="TERRAFORM",
+                        input_source="USER_UPLOAD",
+                        uploaded_filenames=[fname],
+                        processed_count=1,
+                        ruleset_version="2.0.0",
+                        findings=[f.model_dump() for f in findings],
+                        status="COMPLETED",
+                    )
+                    st.session_state.last_scan_id = scan_id
+                    st.success(
+                        f"Scanned {fname} — identified {len(findings)} configuration findings."
+                    )
+                except Exception as e:
+                    st.error(f"Failed to parse Terraform file: {e}")
 
     # Optional Local Terraform CLI Validation
     with st.expander(
@@ -1170,25 +1409,87 @@ with tabs[2]:
         <div class="panel-header">
             <div class="panel-title">AWS CloudTrail Audit Log Investigator</div>
             <div class="panel-subtitle">
-                Normalized UTC audit events, JSON/JSONL stream parser with fault tolerance, and raw payload inspector.
+                Normalized UTC audit events, JSON/JSONL stream parser with fault tolerance, behavioral baseline checks, and stateful attack sequence correlation.
             </div>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    with st.expander("Upload Custom CloudTrail Logs (.json or .jsonl)", expanded=False):
-        uploaded_ct = st.file_uploader(
-            "Upload CloudTrail JSON or JSONL log file",
-            type=["json", "jsonl"],
-            key="ct_uploader",
-        )
-        if uploaded_ct:
-            st.session_state.ct_content = uploaded_ct.getvalue().decode("utf-8")
-            st.session_state.is_synthetic_demo = False
-            if st.button("Re-parse Uploaded CloudTrail", type="primary"):
-                run_full_pipeline()
-                st.rerun()
+    # Prominent Upload Box
+    st.markdown(
+        """
+        <div class="workbench-panel" style="padding: 16px 20px; margin-bottom: 16px;">
+            <div style="font-weight: 700; font-size: 15px; color: var(--cs-text-strong); margin-bottom: 4px;">
+                Ingest AWS CloudTrail Export Log (.json or .jsonl)
+            </div>
+            <div style="font-size: 12px; color: var(--cs-text-secondary); line-height: 1.5; margin-bottom: 12px;">
+                Upload standard exported CloudTrail JSON arrays, single Records JSON objects, or line-delimited <code>.jsonl</code> logs. Ingestion parses event records, normalizes event timestamps to UTC, and triggers 7 detective rules offline.
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    uploaded_ct = st.file_uploader(
+        "Upload CloudTrail audit log file (.json, .jsonl)",
+        type=["json", "jsonl"],
+        key="ct_uploader",
+    )
+    if uploaded_ct:
+        fname = uploaded_ct.name
+        if st.session_state.get("last_uploaded_ct_name") != fname:
+            try:
+                content = uploaded_ct.getvalue().decode("utf-8")
+                ct_parser = CloudTrailParser()
+                records = ct_parser.parse_string(content, source_name=fname)
+                sorted_records = ct_parser.sort_chronologically(records)
+
+                det_engine = DetectionEngine()
+                alerts = det_engine.analyze(sorted_records)
+
+                st.session_state.ct_records = sorted_records
+                st.session_state.ct_alerts = alerts
+                st.session_state.ct_content = content
+                st.session_state.assessment_source = f"CloudTrail: {fname}"
+                st.session_state.assessment_timestamp = datetime.now(
+                    timezone.utc
+                ).strftime("%Y-%m-%d %H:%M:%S UTC")
+                st.session_state.is_synthetic_demo = False
+                st.session_state.last_uploaded_ct_name = fname
+                st.session_state.pipeline_error = None
+
+                # Baseline check if baseline profile exists
+                if st.session_state.baseline_content:
+                    try:
+                        b_profile = BaselineProfile(
+                            **json.loads(st.session_state.baseline_content)
+                        )
+                        b_analyzer = BaselineAnalyzer(b_profile)
+                        st.session_state.baseline_deviations = b_analyzer.analyze(
+                            sorted_records
+                        )
+                    except Exception:
+                        st.session_state.baseline_deviations = []
+
+                # Persist scan to SQLite
+                scan_id = db.record_scan(
+                    workspace_id=st.session_state.active_workspace_id,
+                    scan_type="CLOUDTRAIL",
+                    input_source="USER_UPLOAD",
+                    uploaded_filenames=[fname],
+                    processed_count=len(sorted_records),
+                    ruleset_version="2.0.0",
+                    findings=[],
+                    status="COMPLETED",
+                )
+                st.session_state.last_scan_id = scan_id
+                st.success(
+                    f"Parsed {len(sorted_records)} normalized CloudTrail events from {fname} ({len(alerts)} detective alerts triggered)."
+                )
+            except Exception as e:
+                st.session_state.pipeline_error = f"CloudTrail parsing failed: {e}"
+                st.error(f"Error parsing CloudTrail log: {e}")
 
     # Active CloudTrail Security Detections
     if st.session_state.ct_alerts:
@@ -1514,19 +1815,44 @@ with tabs[5]:
         unsafe_allow_html=True,
     )
 
-    with st.expander("Test Custom Remediated Configuration (.tf)", expanded=False):
-        uploaded_rem = st.file_uploader(
-            "Upload remediated Terraform configuration (.tf) to verify fixes:",
-            type=["tf"],
-            key="rem_uploader",
-        )
-        if uploaded_rem:
-            st.session_state.rem_content = uploaded_rem.getvalue().decode("utf-8")
-            if st.button(
-                "Re-evaluate Verification on Uploaded Remediated File", type="primary"
-            ):
-                run_full_pipeline()
-                st.rerun()
+    st.markdown(
+        """
+        <div class="workbench-panel" style="padding: 16px 20px; margin-bottom: 16px;">
+            <div style="font-weight: 700; font-size: 15px; color: var(--cs-text-strong); margin-bottom: 4px;">
+                Verify Remediated Terraform Configuration
+            </div>
+            <div style="font-size: 12px; color: var(--cs-text-secondary); line-height: 1.5; margin-bottom: 12px;">
+                Upload a hardened or remediated version of your Terraform configuration (<code>.tf</code>). CloudSentry executes the exact same AST rules against both files to verify that findings are resolved without regressions.
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    uploaded_rem = st.file_uploader(
+        "Upload remediated Terraform configuration (.tf) to verify fixes:",
+        type=["tf"],
+        key="rem_uploader",
+    )
+    if uploaded_rem:
+        rem_content = uploaded_rem.getvalue().decode("utf-8")
+        st.session_state.rem_content = rem_content
+        if st.session_state.vuln_content:
+            tf_engine = TerraformEngine()
+            verifier = RemediationVerifier(tf_engine)
+            verifs, _, diff_str = verifier.verify_configurations(
+                original_content=st.session_state.vuln_content,
+                remediated_content=rem_content,
+                original_file_name="vulnerable.tf",
+                remediated_file_name=uploaded_rem.name,
+            )
+            st.session_state.verifications = verifs
+            st.session_state.diff_str = diff_str
+            st.success(f"Verification complete: {len(verifs)} rules evaluated.")
+        else:
+            st.info(
+                "Tip: Upload an initial configuration in the Terraform Scanner tab first to enable before-and-after comparison."
+            )
 
     if hasattr(st.session_state, "verifications") and st.session_state.verifications:
         v_col1, v_col2 = st.columns([1, 1], gap="medium")
@@ -1777,144 +2103,9 @@ with tabs[6]:
 
 
 # =============================================================================
-# TAB 8: DEMO LAB (SYNTHETIC ATTACK SCENARIO)
+# TAB 8: ABOUT & DIAGNOSTICS (STUDENT PORTFOLIO & ARCHITECTURE)
 # =============================================================================
 with tabs[7]:
-    st.markdown(
-        """
-        <div class="panel-header">
-            <div class="panel-title">Demo Lab — Synthetic Cloud Attack Scenarios</div>
-            <div class="panel-subtitle">
-                Isolated synthetic attack scenario laboratory for portfolio demonstration, recruiter reviews, and security walkthroughs. Never mixed with real customer assessments.
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-    # Scenario Narrative Panel
-    st.markdown(
-        """
-        <div class="workbench-panel" style="margin-bottom: 16px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                <span style="font-size: 16px; font-weight: 700; color: var(--cs-text-strong);">Scenario: Operation Exposed Cloud</span>
-                <span class="tech-tag" style="background: var(--cs-surface-raised); color: var(--cs-accent); border: 1px solid var(--cs-border);">Multi-Stage Cloud Compromise</span>
-            </div>
-            <p style="font-size: 13px; color: var(--cs-text); line-height: 1.5; margin: 0 0 10px 0;">
-                A developer's AWS access credentials are compromised. The adversary performs reconnaissance on S3 storage buckets containing sensitive records, disables bucket encryption and public access blocks, performs privilege escalation by attaching <code>AdministratorAccess</code> to their identity, generates a permanent access key for persistence, and disables CloudTrail audit trails to impair defenses.
-            </p>
-            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                <span class="tech-tag">Target: AWS S3, EC2 Security Groups, IAM, CloudTrail</span>
-                <span class="tech-tag">Artifacts: 15 IaC Weaknesses &bull; 6 Detective Alerts</span>
-                <span class="tech-tag">Sequence: CS-CT-SEQ-001 (Privilege Escalation &rarr; Persistence)</span>
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-    # Multi-Stage Attack Sequence Visualizer
-    st.markdown(
-        """
-        <div class="workbench-panel" style="border-left: 3px solid var(--cs-crit-border); margin-bottom: 16px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-                <div style="display: flex; align-items: center; gap: 8px;">
-                    <span class="status-badge status-crit">CRITICAL SEQUENCE</span>
-                    <span style="font-weight: 700; color: var(--cs-text-strong); font-size: 15px;">CS-CT-SEQ-001: Privilege Escalation & Persistence Attack Path</span>
-                </div>
-                <span class="tech-tag">MITRE T1098 / T1078.004</span>
-            </div>
-            <div class="sequence-step">
-                <div class="step-index">1</div>
-                <div>
-                    <div style="font-weight: 600; color: var(--cs-text-strong); font-size: 13px;">Stage 1: Administrator Privilege Elevation (AttachUserPolicy)</div>
-                    <div style="font-size: 12px; color: var(--cs-text-muted);">Principal <code>contractor-dev</code> granted <code>AdministratorAccess</code> policy at 14:32:10 UTC.</div>
-                </div>
-            </div>
-            <div class="sequence-step">
-                <div class="step-index">2</div>
-                <div>
-                    <div style="font-weight: 600; color: var(--cs-text-strong); font-size: 13px;">Stage 2: Persistent Credential Generation (CreateAccessKey)</div>
-                    <div style="font-size: 12px; color: var(--cs-text-muted);">Access key created for <code>contractor-dev</code> 12 minutes later at 14:44:00 UTC (within 60m correlation threshold).</div>
-                </div>
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-    # Scenario Artifacts Breakdown
-    dl_col1, dl_col2 = st.columns(2)
-    with dl_col1:
-        st.markdown(
-            """
-            <div class="workbench-panel">
-                <div class="panel-title" style="font-size: 14px;">Included Scenario Artifacts</div>
-                <ul style="font-size: 13px; color: var(--cs-text); padding-left: 18px; margin-top: 8px;">
-                    <li><code>scenario_vulnerable.tf</code>: 15 preventative IaC weaknesses (public buckets, wide-open security groups, unencrypted EBS, wildcard IAM policies).</li>
-                    <li><code>scenario_remediated.tf</code>: Hardened configuration verifying 100% fix rate.</li>
-                    <li><code>cloudtrail_events.json</code>: 32 normalized CloudTrail records containing suspicious indicators and multi-stage attack sequence.</li>
-                    <li><code>baseline_profile.json</code>: Workspace baseline flagging unauthorized regions and unapproved principals.</li>
-                </ul>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-    with dl_col2:
-        st.markdown(
-            """
-            <div class="workbench-panel">
-                <div class="panel-title" style="font-size: 14px;">Scenario Control Panel</div>
-                <p style="font-size: 12px; color: var(--cs-text-muted); margin: 6px 0 12px 0;">
-                    Load the pre-packaged synthetic scenario for testing and evaluation, or reset to a blank assessment to upload your own files.
-                </p>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-        if st.button(
-            "Load & Analyze 'Operation Exposed Cloud'",
-            type="primary",
-            use_container_width=True,
-            key="demo_lab_load_btn",
-        ):
-            st.session_state.is_synthetic_demo = True
-            st.session_state.vuln_content = DEFAULT_VULN_TF.read_text(encoding="utf-8")
-            st.session_state.rem_content = DEFAULT_REM_TF.read_text(encoding="utf-8")
-            st.session_state.ct_content = DEFAULT_CT.read_text(encoding="utf-8")
-            st.session_state.baseline_content = DEFAULT_BASELINE.read_text(
-                encoding="utf-8"
-            )
-            run_full_pipeline()
-            st.success("Loaded & Analyzed Operation Exposed Cloud!")
-            st.rerun()
-
-        if st.button(
-            "Reset to Blank Assessment (Clean Slate)",
-            use_container_width=True,
-            key="demo_lab_reset_btn",
-        ):
-            st.session_state.is_synthetic_demo = False
-            st.session_state.vuln_content = ""
-            st.session_state.rem_content = ""
-            st.session_state.ct_content = ""
-            st.session_state.baseline_content = ""
-            st.session_state.tf_findings = []
-            st.session_state.ct_records = []
-            st.session_state.ct_alerts = []
-            st.session_state.baseline_deviations = []
-            st.session_state.verifications = []
-            st.session_state.diff_str = ""
-            st.session_state.pipeline_error = None
-            st.info("Workbench reset to clean state.")
-            st.rerun()
-
-
-# =============================================================================
-# TAB 9: ABOUT & DIAGNOSTICS (STUDENT PORTFOLIO & ARCHITECTURE)
-# =============================================================================
-with tabs[8]:
     st.markdown(
         """
         <div class="panel-header">
@@ -1926,6 +2117,29 @@ with tabs[8]:
         """,
         unsafe_allow_html=True,
     )
+
+    with st.expander(
+        "📁 Testing CloudSentry with Included Sample Files (samples/)", expanded=False
+    ):
+        st.markdown(
+            """
+            <div style="font-size: 13px; color: var(--cs-text); line-height: 1.6;">
+                <p>
+                    CloudSentry includes verified offline sample fixtures in <code>samples/manual/operation_exposed_cloud/</code> for testing, grading, and evaluator walkthroughs:
+                </p>
+                <ul>
+                    <li><code>vulnerable.tf</code>: 9 intentional IaC weaknesses across S3, Security Groups, IAM, and CloudTrail.</li>
+                    <li><code>remediated.tf</code>: Hardened configuration verifying 100% fix rate.</li>
+                    <li><code>cloudtrail_events.json</code> / <code>.jsonl</code>: 7 chronological audit records depicting an adversary lifecycle.</li>
+                    <li><code>baseline_profile.json</code>: Workspace baseline for anomalous region & principal detection.</li>
+                </ul>
+                <p>
+                    See <code>docs/SAMPLE_ASSESSMENT_GUIDE.md</code> for the complete step-by-step evaluator walkthrough.
+                </p>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
 
     st.markdown(
         """

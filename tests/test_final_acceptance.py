@@ -228,7 +228,7 @@ def test_acceptance_rule_catalog_integrity() -> None:
 
 
 def test_acceptance_ui_interaction_and_navigation() -> None:
-    """Test 5: AppTest headless UI interaction, 9 tabs, zero exceptions."""
+    """Test 5: AppTest headless UI interaction, 8 tabs, zero exceptions."""
     app_path = Path(__file__).resolve().parent.parent / "app" / "streamlit_app.py"
     at = AppTest.from_file(str(app_path))
     at.run(timeout=15)
@@ -236,7 +236,7 @@ def test_acceptance_ui_interaction_and_navigation() -> None:
     assert not at.exception
     assert len(at.title) >= 1
     assert "CloudSentry" in at.title[0].value
-    assert len(at.tabs) == 9
+    assert len(at.tabs) == 8
 
     expected_labels = [
         "Overview",
@@ -246,7 +246,6 @@ def test_acceptance_ui_interaction_and_navigation() -> None:
         "Baseline Analysis",
         "Remediation & Verification",
         "Scan History & Reports",
-        "Demo Lab",
         "About & Diagnostics",
     ]
     assert [t.label for t in at.tabs] == expected_labels
