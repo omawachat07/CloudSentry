@@ -1,6 +1,7 @@
 """Script to generate high-resolution PNG brand assets for CloudSentry in Premium Dark theme."""
 
 from pathlib import Path
+
 from PIL import Image, ImageDraw, ImageFont
 
 ASSETS_DIR = Path("assets/brand")
