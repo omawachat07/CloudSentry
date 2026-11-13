@@ -2,6 +2,7 @@
 
 import sys
 import time
+
 from playwright.sync_api import sync_playwright
 
 URL = "http://localhost:8505"
