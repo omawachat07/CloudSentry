@@ -59,7 +59,7 @@ def sanitize_filename(filename: str) -> str:
     # Strip directory components (both / and \)
     # Normalize Windows separators before extracting the basename.
     # Path.name on POSIX does not treat backslashes as separators.
-    basename = Path(filename.replace("\\\\", "/")).name
+    basename = Path(filename.replace("\\", "/")).name
     # Remove null bytes and control characters
     cleaned = re.sub(r"[\x00-\x1f\x7f-\x9f]", "", basename)
     # Remove path traversal tokens
