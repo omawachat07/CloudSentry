@@ -57,7 +57,9 @@ def sanitize_filename(filename: str) -> str:
         return "unnamed_upload.dat"
 
     # Strip directory components (both / and \)
-    basename = Path(filename).name
+    # Normalize Windows separators before extracting the basename.
+    # Path.name on POSIX does not treat backslashes as separators.
+    basename = Path(filename.replace("\\\\", "/")).name
     # Remove null bytes and control characters
     cleaned = re.sub(r"[\x00-\x1f\x7f-\x9f]", "", basename)
     # Remove path traversal tokens
@@ -66,7 +68,7 @@ def sanitize_filename(filename: str) -> str:
     sanitized = re.sub(r"[^\w\.-]", "_", cleaned)
 
     if not sanitized or sanitized.startswith("."):
-        sanitized = f"upload_{int(time.time())}{Path(filename).suffix.lower()}"
+        sanitized = f"upload_{int(time.time())}{Path(basename).suffix.lower()}"
 
     return sanitized
 
