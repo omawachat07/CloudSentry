@@ -1,7 +1,8 @@
 """Captures responsive screenshots across Desktop, Laptop, Tablet, and Mobile viewports."""
 
-from pathlib import Path
 import time
+from pathlib import Path
+
 from playwright.sync_api import sync_playwright
 
 URL = "http://localhost:8505"
@@ -24,7 +25,7 @@ def capture_responsive():
             print(f"[*] Capturing viewport {label} ({width}x{height})...")
             page.goto(URL, wait_until="networkidle", timeout=30000)
             time.sleep(2)
-            
+
             # Overview capture
             out_file = OUTPUT_DIR / f"{label}_overview.png"
             page.screenshot(path=str(out_file))
