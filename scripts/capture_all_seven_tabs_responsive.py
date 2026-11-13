@@ -1,7 +1,8 @@
 """Captures all 7 application tabs across Desktop (1400x900), Laptop (1024x768), Tablet (820x1080), and Mobile (390x844)."""
 
-from pathlib import Path
 import time
+from pathlib import Path
+
 from playwright.sync_api import sync_playwright
 
 URL = "http://localhost:8505"
