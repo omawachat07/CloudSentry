@@ -1,7 +1,10 @@
-# 🛡️ CloudSentry
+<p align="center">
+  <img src="assets/brand/cloudsentry_logo.svg" alt="CloudSentry logo" width="220">
+</p>
 
-> **Cloud Security Assessment & Investigation Workbench**  
-> *Assess Terraform infrastructure and investigate AWS CloudTrail audit logs to identify cloud security weaknesses.*
+# CloudSentry — Cloud Security Assessment
+
+**CloudSentry** — A cloud security workbench for assessing Terraform configurations and investigating AWS CloudTrail activity.
 
 ---
 
