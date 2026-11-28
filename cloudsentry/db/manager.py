@@ -11,7 +11,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Generator, List, Optional
 
-DEFAULT_DB_PATH = Path("cloudsentry.db")
+_REPO_ROOT = Path(__file__).resolve().parent.parent.parent
+_DEFAULT_REPO_DB = _REPO_ROOT / "cloudsentry.db"
+DEFAULT_DB_PATH = (
+    _DEFAULT_REPO_DB if _DEFAULT_REPO_DB.exists() else Path("cloudsentry.db")
+)
 
 SCHEMA_VERSION = 1
 

@@ -5,8 +5,15 @@ from __future__ import annotations
 import base64
 import json
 import os
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
+
+# Ensure repository root is on sys.path for environments where the app
+# is launched as `streamlit run app/streamlit_app.py` (e.g. Streamlit Cloud)
+REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
 import streamlit as st
 from PIL import Image
@@ -35,7 +42,7 @@ from cloudsentry.version import __version__
 # -----------------------------------------------------------------------------
 # Brand Assets & Paths
 # -----------------------------------------------------------------------------
-BRAND_DIR = Path("assets/brand")
+BRAND_DIR = REPO_ROOT / "assets" / "brand"
 FAVICON_PATH = BRAND_DIR / "favicon.png"
 LOGO_PNG_PATH = BRAND_DIR / "cloudsentry_logo.png"
 ICON_SVG_PATH = BRAND_DIR / "cloudsentry_icon.svg"

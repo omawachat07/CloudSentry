@@ -2,6 +2,7 @@
 
 import subprocess
 import sys
+from pathlib import Path
 
 
 def test_import_extended_detection_rules():
@@ -95,3 +96,44 @@ def test_streamlit_app_import_without_error():
     assert res.returncode == 0
     assert "APP_STARTUP_SUCCESS" in res.stdout
     assert "ImportError" not in res.stderr
+
+
+def test_streamlit_app_subfolder_execution():
+    """Verify app/streamlit_app.py can be loaded even when executed from app/ directory without repo root in PYTHONPATH."""
+    app_dir = Path(__file__).resolve().parent.parent / "app"
+    code = (
+        "import sys\n"
+        "from pathlib import Path\n"
+        "# Ensure parent repo directory is not initially on sys.path\n"
+        "parent = str(Path('.').resolve().parent)\n"
+        "sys.path = [p for p in sys.path if p != parent]\n"
+        "import streamlit_app\n"
+        "print('SUBFOLDER_APP_SUCCESS')\n"
+    )
+    res = subprocess.run(
+        [sys.executable, "-c", code],
+        cwd=str(app_dir),
+        capture_output=True,
+        text=True,
+    )
+    assert res.returncode == 0, f"Subfolder execution failed: {res.stderr}"
+    assert "SUBFOLDER_APP_SUCCESS" in res.stdout
+
+
+def test_root_streamlit_app_entrypoint():
+    """Verify root streamlit_app.py exists and can be invoked."""
+    root_dir = Path(__file__).resolve().parent.parent
+    code = (
+        "import sys\n"
+        "from pathlib import Path\n"
+        "import streamlit_app\n"
+        "print('ROOT_APP_SUCCESS')\n"
+    )
+    res = subprocess.run(
+        [sys.executable, "-c", code],
+        cwd=str(root_dir),
+        capture_output=True,
+        text=True,
+    )
+    assert res.returncode == 0, f"Root execution failed: {res.stderr}"
+    assert "ROOT_APP_SUCCESS" in res.stdout
